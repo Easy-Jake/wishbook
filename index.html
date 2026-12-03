@@ -58,7 +58,7 @@
 (function () {
   'use strict';
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
-  if (!GC.key()) return GC.locked();
+  if (!GC.signedIn()) return GC.gate();
   var timer = null, KID = GC.kid();
   function draw(j) {
     var box = document.getElementById('lists'); box.textContent = '';
@@ -99,29 +99,23 @@
   }
   function modeLink(p, text, fn) { p.appendChild(document.createTextNode(' · ')); var x = el('a', '', text); x.href = '#'; x.addEventListener('click', function (e) { e.preventDefault(); fn(); }); p.appendChild(x); }
   function nameLine() {
-    var p = document.getElementById('sub'), w = GC.who(false);
+    var p = document.getElementById('sub'), w = GC.who();
     if (KID) {
       p.textContent = 'Hi ' + KID + '! Pick a list, then tap the heart on anything you would love. ';
-      var out = el('a', '', 'Grown-ups: leave kid mode'); out.href = '#';
-      out.addEventListener('click', function (e) {
-        e.preventDefault();
-        var pw = (window.prompt('Family password, to leave kid mode:') || '').trim().toLowerCase();
-        if (pw && pw === GC.key()) { GC.setKid(''); location.reload(); } else if (pw) window.alert('That is not the family password.');
-      });
+      var out = el('a', '', 'Grown-ups: switch person'); out.href = '#';
+      out.addEventListener('click', function (e) { e.preventDefault(); GC.switchPerson(); });
       p.appendChild(out); return;
     }
     p.textContent = 'Pick a list. Every gift you pick lights a bulb, and it is saved the moment you tap. ';
-    var a = el('a', '', w ? 'Picking as ' + w + ' (change)' : 'Tell us who you are'); a.href = '#';
-    a.addEventListener('click', function (e) { e.preventDefault(); GC.setWho(); nameLine(); });
+    p.appendChild(el('b', '', 'Picking as ' + w));
+    p.appendChild(document.createTextNode(' · '));
+    var a = el('a', '', 'Switch person'); a.href = '#';
+    a.addEventListener('click', function (e) { e.preventDefault(); GC.switchPerson(); });
     p.appendChild(a);
     p.appendChild(document.createTextNode(' · '));
     var r = el('a', '', '↻ Refresh'); r.href = '#';
     r.addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
     p.appendChild(r);
-    modeLink(p, 'Kid mode', function () {
-      var n = (window.prompt("Kid mode hides every price and everything anyone has picked, and lets a kid heart what they would love. It stays on until a grown-up types the family password. What is the kid’s first name?") || '').trim();
-      if (n) { GC.setKid(n); location.reload(); }
-    });
     modeLink(p, 'Bagman mode', function () { location.href = 'bagman.html'; });
   }
   nameLine(); load();
@@ -150,7 +144,7 @@
     var lk = document.getElementById('lk').value.trim(), nt = document.getElementById('nt').value.trim();
     if (!fw) { msg.textContent = 'Say whose list it is first.'; return; }
     if (!files.length && lk.length < 3) { msg.textContent = 'Add a photo, or paste some links.'; return; }
-    var w = GC.who(true);
+    var w = GC.who();
     btn.disabled = true; msg.textContent = 'Sending…';
     Promise.all(files.map(shrink)).then(function (photos) {
       return GC.rpc('gifts_upload', { for_whom: fw, who: w, links: lk, note: nt, photos: photos });

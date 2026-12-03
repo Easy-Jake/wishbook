@@ -538,7 +538,7 @@ window.__giftsMain = (function () {
 <script>
 (function () {
   var slug = new URLSearchParams(location.search).get('l') || '';
-  if (!GC.key()) return GC.locked();
+  if (!GC.signedIn()) return GC.gate();
   GC.rpc('gifts_list', { l: slug }).then(function (j) {
     if (!j || !j.ok) return GC.locked('That password did not work. Type the family password again.');
     if (j.missing) return GC.locked('That list is not here. <a style="color:#f2c318" href="./">See all lists</a>.');
@@ -570,7 +570,7 @@ window.__giftsMain = (function () {
         var lk = document.getElementById('amLinks').value.trim(), nt = document.getElementById('amNote').value.trim();
         var files = [].slice.call(document.getElementById('amPhotos').files, 0, 4);
         if (!files.length && lk.length < 3) { msg.textContent = 'Paste a link, type something, or add a photo first.'; return; }
-        var w = GC.who(true);
+        var w = GC.who();
         btn.disabled = true; msg.textContent = 'Sending…';
         Promise.all(files.map(GC.shrink)).then(function (photos) {
           return GC.rpc('gifts_upload_to', { target: j.slug, who: w, links: lk, note: nt, photos: photos });

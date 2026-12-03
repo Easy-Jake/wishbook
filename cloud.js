@@ -26,39 +26,104 @@ window.GC = (function () {
   }
   function kid() { return ls('gifts-kid') || ''; }
   function setKid(name) { ls('gifts-kid', String(name || '').trim().slice(0, 40)); }
-  function who(ask) {
-    if (kid()) return kid();
-    var w = ls('gifts-who') || '';
-    if (!w && ask) {
-      w = (window.prompt('Who is picking? Type your first name, so the family can see who chose what.') || '').trim().slice(0, 40);
-      if (w) ls('gifts-who', w);
-    }
-    return w;
-  }
-  function setWho() {
-    var w = (window.prompt('Your first name:', ls('gifts-who') || '') || '').trim().slice(0, 40);
-    if (w) ls('gifts-who', w);
-    return ls('gifts-who') || '';
-  }
-  function locked(msg) {
+  // Who is using this phone. A grown-up is always one of the names on the family list, chosen by tapping
+  // after the password, never typed, so each person exists once. Changing person takes the password again.
+  function who() { return kid() || ls('gifts-me') || ''; }
+  function switching() { return ls('gifts-switch') === '1'; }
+  function signedIn() { return !!key() && !!who() && !switching(); }
+  function switchPerson() { ls('gifts-switch', '1'); location.href = './'; }
+  var BTN = 'display:block;width:100%;font:inherit;font-weight:700;padding:16px 10px;border-radius:8px;cursor:pointer;';
+  function screen(title) {
     document.body.style.background = '#0b1a17';
-    document.body.innerHTML = '<main style="max-width:560px;margin:0 auto;padding:60px 20px;font:18px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#f6eedd">' +
-      '<h1 style="font-size:30px;margin:0 0 10px">The lights are off</h1><p id="lockMsg"></p>' +
-      '<input id="lockPw" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Family password" style="width:100%;font:inherit;padding:13px;border-radius:6px;border:0;background:#f7edd8;color:#2b1d14">' +
-      '<button id="lockGo" type="button" style="margin-top:12px;width:100%;border:0;border-radius:6px;background:#d92b2b;color:#fff;font:inherit;font-weight:700;padding:14px">Turn them on</button></main>';
-    document.getElementById('lockMsg').innerHTML = msg || 'This is a family page. Type the family password once and this phone remembers it.';
-    function go() {
-      var v = document.getElementById('lockPw').value.trim().toLowerCase();
-      if (!v) return;
-      ls('gifts-k', v);
-      rpc('gifts_front').then(function (j) {
-        if (j && j.ok) return location.reload();
-        ls('gifts-k', ''); document.getElementById('lockMsg').textContent = 'That password did not work. Check the spelling and try again.';
-      }).catch(function () { document.getElementById('lockMsg').textContent = 'Could not reach the gift store. Check the connection and try again.'; });
-    }
-    document.getElementById('lockGo').addEventListener('click', go);
-    document.getElementById('lockPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    document.body.innerHTML = '<main style="max-width:560px;margin:0 auto;padding:54px 20px 60px;font:18px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#f6eedd">' +
+      '<h1 id="siT" style="font-size:30px;margin:0 0 10px"></h1><p id="siMsg" style="margin:0 0 16px"></p><div id="siBox"></div></main>';
+    document.getElementById('siT').textContent = title;
+    return { msg: document.getElementById('siMsg'), box: document.getElementById('siBox') };
   }
+  function mk(tag, style, text) { var n = document.createElement(tag); if (style) n.style.cssText = style; if (text != null) n.textContent = text; return n; }
+  function field(box, placeholder) {
+    var i = mk('input', 'width:100%;font:inherit;padding:13px;border-radius:6px;border:0;background:#f7edd8;color:#2b1d14');
+    i.type = 'text'; i.autocomplete = 'off'; i.spellcheck = false; i.placeholder = placeholder; i.maxLength = 30; box.appendChild(i); return i;
+  }
+  function redBtn(box, text) { var b = mk('button', BTN + 'margin-top:12px;border:0;background:#d92b2b;color:#fff', text); b.type = 'button'; box.appendChild(b); return b; }
+  function plainBtn(box, text) { var b = mk('button', BTN + 'margin-top:12px;border:2px solid #2c4d43;background:transparent;color:#a9b8ad;font-weight:400', text); b.type = 'button'; box.appendChild(b); return b; }
+
+  // the password screen: the first time on a phone, and again whenever someone wants to change who is picking
+  function locked(msg) {
+    var sw = switching() && !!key();
+    var s = screen(sw ? 'Switch person' : 'The lights are off');
+    s.msg.innerHTML = msg || (sw ? 'Type the family password again to change who is picking on this phone.' : 'This is a family page. Type the family password once and this phone remembers it.');
+    var pw = field(s.box, 'Family password'); pw.autocapitalize = 'none'; pw.maxLength = 80;
+    var goBtn = redBtn(s.box, sw ? 'Continue' : 'Turn them on');
+    if (sw) plainBtn(s.box, 'Cancel, stay as ' + (who() || 'I am')).addEventListener('click', function () { ls('gifts-switch', ''); location.reload(); });
+    function go() {
+      var v = pw.value.trim().toLowerCase();
+      if (!v) return;
+      rpc('gifts_people', { k: v }).then(function (j) {
+        if (!j || !j.ok) { s.msg.textContent = 'That password did not work. Check the spelling and try again.'; return; }
+        ls('gifts-k', v);
+        if (switching()) { ls('gifts-switch', ''); ls('gifts-me', ''); ls('gifts-kid', ''); }
+        if (who()) return location.reload();
+        picker(j.people);
+      }).catch(function () { s.msg.textContent = 'Could not reach the gift store. Check the connection and try again.'; });
+    }
+    goBtn.addEventListener('click', go);
+    pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  }
+  function finish(name, isKid) { ls('gifts-me', isKid ? '' : name); ls('gifts-kid', isKid ? name : ''); location.reload(); }
+  // typing a name happens only for someone new; a spelling of someone already on the list comes back as that person
+  function addPerson(s, kind, input, btn) {
+    var n = input.value.trim();
+    if (!n) return;
+    btn.disabled = true;
+    rpc('gifts_person_add', { name: n, kind: kind }).then(function (j) {
+      btn.disabled = false;
+      if (j && j.ok) return finish(j.name, j.kind === 'kid');
+      s.msg.textContent = j && j.why === 'bad' ? 'Use a first name, letters only.' : j && j.why === 'full' ? 'The list of people is full.' : 'That did not save. Try again.';
+    }).catch(function () { btn.disabled = false; s.msg.textContent = 'Could not reach the gift store. Check the connection and try again.'; });
+  }
+  function grid(box) { var g = mk('div', 'display:grid;grid-template-columns:1fr 1fr;gap:10px'); box.appendChild(g); return g; }
+  function nameBtn(g, text, style, fn) { var b = mk('button', BTN + 'font-size:20px;' + style, text); b.type = 'button'; b.addEventListener('click', fn); g.appendChild(b); return b; }
+  function picker(people) {
+    if (!people) {
+      return rpc('gifts_people').then(function (j) {
+        if (!j || !j.ok) { ls('gifts-k', ''); return locked('That password did not work. Type the family password again.'); }
+        picker(j.people);
+      }).catch(function () { screen('Who are you?').msg.textContent = 'Could not reach the gift store. Check the connection and try again.'; });
+    }
+    var s = screen('Who are you?');
+    s.msg.textContent = 'Tap your name. Everything you pick is saved under it, so the family can see who chose what.';
+    var g = grid(s.box);
+    people.filter(function (p) { return p.kind !== 'kid'; }).forEach(function (p) {
+      nameBtn(g, p.name, 'border:0;background:#f7edd8;color:#2b1d14', function () { finish(p.name, false); });
+    });
+    nameBtn(g, 'Kid mode', 'border:0;background:#f2c318;color:#2b1d14', function () { kidPicker(people); });
+    nameBtn(g, '+ New user', 'border:2px dashed #2c4d43;background:transparent;color:#f6eedd', function () {
+      var t = screen('New user');
+      t.msg.textContent = 'Type your first name once. After this it is a button on the list, for every phone.';
+      var i = field(t.box, 'First name'), b = redBtn(t.box, 'Add me');
+      b.addEventListener('click', function () { addPerson(t, 'grownup', i, b); });
+      i.addEventListener('keydown', function (e) { if (e.key === 'Enter') addPerson(t, 'grownup', i, b); });
+      plainBtn(t.box, '‹ Back to the names').addEventListener('click', function () { picker(people); });
+      i.focus();
+    });
+  }
+  function kidPicker(people) {
+    var s = screen('Kid mode');
+    s.msg.textContent = 'Kid mode hides every price and everything anyone has picked, and lets a kid heart what they would love. It stays on until a grown-up types the family password.';
+    var kids = people.filter(function (p) { return p.kind === 'kid'; });
+    if (kids.length) {
+      var g = grid(s.box);
+      kids.forEach(function (p) { nameBtn(g, p.name, 'border:0;background:#f2c318;color:#2b1d14', function () { finish(p.name, true); }); });
+      s.box.appendChild(mk('p', 'margin:18px 0 8px;color:#a9b8ad;font-size:15px', 'Or a kid who is not here yet:'));
+    }
+    var i = field(s.box, 'The kid’s first name'), b = redBtn(s.box, 'Start kid mode');
+    b.addEventListener('click', function () { addPerson(s, 'kid', i, b); });
+    i.addEventListener('keydown', function (e) { if (e.key === 'Enter') addPerson(s, 'kid', i, b); });
+    plainBtn(s.box, '‹ Back to the names').addEventListener('click', function () { picker(people); });
+  }
+  // every page calls this when nobody is signed in on this phone
+  function gate(msg) { if (!key() || switching()) return locked(msg); return picker(); }
   function fake(obj) { return Promise.resolve({ ok: true, json: function () { return Promise.resolve(obj); } }); }
 
   // The list page was written to talk to a small server at api/picks and api/ask. Answer those here.
@@ -75,14 +140,14 @@ window.GC = (function () {
         Object.keys(known).forEach(function (id) { if (!want[id]) changes.push({ id: id, on: false }); });
         known = Object.assign({}, want);
         if (!changes.length) return fake({ ok: true });
-        var name = who(true);
+        var name = who();
         chain = chain.then(function () { return rpc('gifts_pick', { l: slug, changes: changes, who: name }); });
         return chain.then(function (j) { return { ok: true, json: function () { return Promise.resolve(j); } }; });
       }
       if (/(^|\/)api\/ask$/.test(u)) {
         if (m === 'GET') return rpc('gifts_qa', { l: slug }).then(function (j) { return { ok: true, json: function () { return Promise.resolve({ qa: j.qa || [] }); } }; });
         var b = JSON.parse(opt.body);
-        return rpc('gifts_ask', { l: slug, item: b.id, question: b.q, who: who(true) }).then(function (j) { return { ok: true, json: function () { return Promise.resolve(j); } }; });
+        return rpc('gifts_ask', { l: slug, item: b.id, question: b.q, who: who() }).then(function (j) { return { ok: true, json: function () { return Promise.resolve(j); } }; });
       }
       return realFetch(url, opt);
     };
@@ -103,5 +168,5 @@ window.GC = (function () {
       img.src = u;
     });
   }
-  return { rpc: rpc, key: key, who: who, setWho: setWho, locked: locked, install: install, shrink: shrink, kid: kid, setKid: setKid };
+  return { rpc: rpc, key: key, who: who, signedIn: signedIn, gate: gate, switchPerson: switchPerson, locked: locked, install: install, shrink: shrink, kid: kid, setKid: setKid };
 })();

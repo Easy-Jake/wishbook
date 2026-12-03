@@ -46,7 +46,7 @@
   count();
   GC.rpc('gifts_marks', { l: slug }).then(function (j) {
     if (!j || !j.ok) return;
-    Object.keys(j.likes || {}).forEach(function (id) { if (j.likes[id].indexOf(kid) >= 0) mine[id] = 1; });
+    Object.keys(j.likes || {}).forEach(function (id) { if (j.likes[id].some(function (n) { return String(n).toLowerCase() === kid.toLowerCase(); })) mine[id] = 1; });
     main.querySelectorAll('.card').forEach(draw); count();
   }).catch(function () {});
 })();

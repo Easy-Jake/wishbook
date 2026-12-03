@@ -57,7 +57,7 @@
     KINDS.forEach(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.k = x.k; b.textContent = x.off;
       b.addEventListener('click', function () {
-        var id = card.dataset.id, m = state[id] = state[id] || {}, turnOn = !m[x.k], who = GC.who(true);
+        var id = card.dataset.id, m = state[id] = state[id] || {}, turnOn = !m[x.k], who = GC.who();
         if (turnOn) m[x.k] = { who: who, at: new Date().toISOString() }; else delete m[x.k];
         draw(card);
         GC.rpc('gifts_mark', { l: slug, item: id, mark: x.k, is_on: turnOn, who: who }).then(function (j) {

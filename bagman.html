@@ -44,7 +44,7 @@
 <script>
 (function () {
   'use strict';
-  if (!GC.key()) return GC.locked();
+  if (!GC.signedIn()) return GC.gate();
   if (GC.kid()) { location.replace('./'); return; }
   var WORD = { picked: 'Picked', ordered: 'Ordered', like: '♥ Loved', owned: 'Already has it', dislike: "Don't like" };
   var VERB = { picked: 'picked', unpicked: 'un-picked', ordered: 'marked as ordered', unordered: 'un-marked ordered on', like: 'loved', unlike: 'took the heart off',
