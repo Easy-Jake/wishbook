@@ -32,9 +32,23 @@ window.GC = (function () {
     return ls('gifts-who') || '';
   }
   function locked(msg) {
-    document.body.innerHTML = '<main style="max-width:560px;margin:0 auto;padding:60px 20px;font:18px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#f6eedd">' +
-      '<h1 style="font-size:30px;margin:0 0 10px">The lights are off</h1><p>' + (msg || 'This page opens with the family link. Ask for the link and open it once on this phone; after that it remembers you.') + '</p></main>';
     document.body.style.background = '#0b1a17';
+    document.body.innerHTML = '<main style="max-width:560px;margin:0 auto;padding:60px 20px;font:18px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#f6eedd">' +
+      '<h1 style="font-size:30px;margin:0 0 10px">The lights are off</h1><p id="lockMsg"></p>' +
+      '<input id="lockPw" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Family password" style="width:100%;font:inherit;padding:13px;border-radius:6px;border:0;background:#f7edd8;color:#2b1d14">' +
+      '<button id="lockGo" type="button" style="margin-top:12px;width:100%;border:0;border-radius:6px;background:#d92b2b;color:#fff;font:inherit;font-weight:700;padding:14px">Turn them on</button></main>';
+    document.getElementById('lockMsg').innerHTML = msg || 'This is a family page. Type the family password once and this phone remembers it.';
+    function go() {
+      var v = document.getElementById('lockPw').value.trim().toLowerCase();
+      if (!v) return;
+      ls('gifts-k', v);
+      rpc('gifts_front').then(function (j) {
+        if (j && j.ok) return location.reload();
+        ls('gifts-k', ''); document.getElementById('lockMsg').textContent = 'That password did not work. Check the spelling and try again.';
+      }).catch(function () { document.getElementById('lockMsg').textContent = 'Could not reach the gift store. Check the connection and try again.'; });
+    }
+    document.getElementById('lockGo').addEventListener('click', go);
+    document.getElementById('lockPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
   }
   function fake(obj) { return Promise.resolve({ ok: true, json: function () { return Promise.resolve(obj); } }); }
 

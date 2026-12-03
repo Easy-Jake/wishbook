@@ -85,7 +85,7 @@
   }
   function load() {
     return GC.rpc('gifts_front').then(function (j) {
-      if (!j || !j.ok) return GC.locked('That family link did not work. Ask for the link again and open it on this phone.');
+      if (!j || !j.ok) return GC.locked('That password did not work. Type the family password again.');
       document.getElementById('wait').hidden = true;
       document.getElementById('add').hidden = false;
       draw(j);

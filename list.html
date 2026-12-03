@@ -521,7 +521,7 @@ window.__giftsMain = (function () {
   var slug = new URLSearchParams(location.search).get('l') || '';
   if (!GC.key()) return GC.locked();
   GC.rpc('gifts_list', { l: slug }).then(function (j) {
-    if (!j || !j.ok) return GC.locked('That family link did not work. Ask for the link again and open it on this phone.');
+    if (!j || !j.ok) return GC.locked('That password did not work. Type the family password again.');
     if (j.missing) return GC.locked('That list is not here. <a style="color:#f2c318" href="./">See all lists</a>.');
     window.GIFTS = j.data; window.GIFT_SLUG = j.slug; window.GIFT_TITLE = j.title;
     document.title = j.title + ' · Christmas 2026';
