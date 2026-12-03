@@ -65,13 +65,13 @@
     j.lists.forEach(function (l) {
       var a = el('a', 'kid'); a.href = 'list.html?l=' + encodeURIComponent(l.slug);
       a.appendChild(el('b', '', l.title));
-      if (l.about) a.appendChild(el('span', '', l.about));
+      if (l.about && !KID) a.appendChild(el('span', '', l.about));
       if (!KID) {
-        a.appendChild(el('em', '', l.count + ' ideas · ' + (l.picked ? l.picked + ' picked, about $' + Math.round(l.total).toLocaleString('en-US') : 'no bulbs lit yet')));
+        a.appendChild(el('em', '', l.count + (l.count === 1 ? ' idea · ' : ' ideas · ') + (l.picked ? l.picked + ' picked, about $' + Math.round(l.total).toLocaleString('en-US') : 'no bulbs lit yet')));
         var m = el('div', 'mini');
         for (var i = 0; i < 14; i++) m.appendChild(el('i', i < l.picked ? 'on' : ''));
         a.appendChild(m);
-      } else a.appendChild(el('em', '', l.count + ' ideas to look through'));
+      } else a.appendChild(el('em', '', l.count + (l.count === 1 ? ' idea' : ' ideas') + ' to look through'));
       box.appendChild(a);
     });
     var ups = document.getElementById('ups'); ups.textContent = ''; var busy = false;

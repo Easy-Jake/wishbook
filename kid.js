@@ -8,6 +8,7 @@
   st.textContent = [
     '.price, .pickbtn, .bar, .toptotal, #filterChip, .askbtn, .askform, .qa, .links, .note, .why, .origin, .badge, .sheet, .choice-head, #vPrice, .marks, .markline, .likeline, #foot { display: none !important; }',
     '.choice { border: 0; padding: 0; margin: 0 0 14px; }',
+    '.part span { display: none; }',
     'body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }',
     '.heart { width: 100%; font: inherit; font-size: 19px; font-weight: 700; padding: 15px; border-radius: 6px; border: 2px solid #d92b2b; background: transparent; color: #b3201f; cursor: pointer; margin-top: auto; }',
     '.heart.on { background: #d92b2b; color: #fff; }',
