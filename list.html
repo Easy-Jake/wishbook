@@ -159,6 +159,15 @@
   .sheet .empty { color: var(--soft); padding: 30px 0; }
   .hide { display: none !important; }
   footer { color: var(--soft); font-size: 13.5px; padding: 26px 16px 10px; max-width: 1100px; margin: 0 auto; }
+  .addmore { max-width: 1100px; margin: 34px auto 0; padding: 16px; border: 2px dashed #2c4d43; border-radius: 10px; }
+  .addmore h2 { margin: 0 0 4px; font-size: 26px; }
+  .addmore p { margin: 0 0 10px; color: var(--soft); font-size: 15px; }
+  .addmore label { display: block; font-weight: 700; font-size: 15px; margin: 10px 0 5px; }
+  .addmore textarea { width: 100%; font: inherit; padding: 11px; border-radius: 6px; border: 0; background: #f7edd8; color: #2b1d14; margin-bottom: 8px; }
+  .addmore input[type=file] { width: 100%; font: inherit; font-size: 15px; color: var(--soft); margin-bottom: 10px; }
+  .addmore button { width: 100%; border: 0; border-radius: 6px; background: #d92b2b; color: #fff; font: inherit; font-weight: 700; padding: 14px; cursor: pointer; }
+  .addmore button[disabled] { opacity: .6; }
+  #amMsg { margin: 10px 0 0; font-weight: 700; color: #f2c318; }
 </style>
 </head>
 <body>
@@ -169,6 +178,16 @@
 </header>
 <div class="stick"><div class="toptotal"><b id="topTotal">Total so far: $0</b><span id="topCount"></span></div><nav class="chips" id="chips"></nav></div>
 <main id="main"></main>
+<section class="addmore" id="addmore">
+  <h2>Add more to this list</h2>
+  <p>Paste links, type things out, or send a photo. Each one gets looked up and added to this list, usually within a few minutes while the home computer is on.</p>
+  <textarea id="amLinks" rows="4" maxlength="4000" placeholder="Paste links or type the items, one per line"></textarea>
+  <label for="amPhotos">Photos (up to 4)</label>
+  <input type="file" id="amPhotos" accept="image/*" multiple>
+  <textarea id="amNote" rows="2" maxlength="2000" placeholder="Anything to know? (optional)"></textarea>
+  <button id="amSend" type="button">Add to this list</button>
+  <p id="amMsg"></p>
+</section>
 <footer id="foot"></footer>
 
 <div class="bar">
@@ -528,6 +547,33 @@ window.__giftsMain = (function () {
     document.getElementById('listTitle').textContent = j.title;
     GC.install(j.slug);
     window.__giftsMain();
+    (function () {
+      var n0 = j.data.items.length, btn = document.getElementById('amSend'), msg = document.getElementById('amMsg'), poll = null;
+      function watch() {
+        clearInterval(poll); var tries = 0;
+        poll = setInterval(function () {
+          if (++tries > 90) return clearInterval(poll);
+          GC.rpc('gifts_list', { l: j.slug }).then(function (x) { if (x && x.ok && x.data && x.data.items.length !== n0) location.reload(); }).catch(function () {});
+        }, 20000);
+      }
+      btn.addEventListener('click', function () {
+        var lk = document.getElementById('amLinks').value.trim(), nt = document.getElementById('amNote').value.trim();
+        var files = [].slice.call(document.getElementById('amPhotos').files, 0, 4);
+        if (!files.length && lk.length < 3) { msg.textContent = 'Paste a link, type something, or add a photo first.'; return; }
+        var w = GC.who(true);
+        btn.disabled = true; msg.textContent = 'Sending…';
+        Promise.all(files.map(GC.shrink)).then(function (photos) {
+          return GC.rpc('gifts_upload_to', { target: j.slug, who: w, links: lk, note: nt, photos: photos });
+        }).then(function (r) {
+          btn.disabled = false;
+          if (r && r.ok) {
+            msg.textContent = 'Got it. Checking it twice… the new things will appear on this list by themselves in a few minutes.';
+            document.getElementById('amLinks').value = ''; document.getElementById('amNote').value = ''; document.getElementById('amPhotos').value = '';
+            watch();
+          } else msg.textContent = r && r.why === 'busy' ? 'Too many sent today. Try again tomorrow.' : 'That did not send. Try again.';
+        }).catch(function (e) { btn.disabled = false; msg.textContent = e && e.message === 'photo' ? 'One of those photos could not be read. Try a screenshot instead.' : 'That did not send. Try again.'; });
+      });
+    })();
     var s = document.createElement('script'); s.src = 'xmas.js'; document.body.appendChild(s);
   }).catch(function () { GC.locked('Could not reach the gift store. Check the connection and try again.'); });
 })();

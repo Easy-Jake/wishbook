@@ -77,5 +77,21 @@ window.GC = (function () {
       return realFetch(url, opt);
     };
   }
-  return { rpc: rpc, key: key, who: who, setWho: setWho, locked: locked, install: install };
+  // a photo is shrunk on the phone before it is sent
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var s = Math.min(1, 1500 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+        var q = 0.8, d = cv.toDataURL('image/jpeg', q);
+        while (d.length > 1300000 && q > 0.35) { q -= 0.15; d = cv.toDataURL('image/jpeg', q); }
+        d.length > 1300000 ? no(new Error('photo')) : ok(d);
+      };
+      img.onerror = function () { no(new Error('photo')); };
+      img.src = u;
+    });
+  }
+  return { rpc: rpc, key: key, who: who, setWho: setWho, locked: locked, install: install, shrink: shrink };
 })();

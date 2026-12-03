@@ -39,8 +39,8 @@
   <div id="lists"></div>
   <div id="ups"></div>
   <section class="add" id="add" hidden>
-    <h2>Add someone's list</h2>
-    <p>Send a photo of a wish list, or paste links. Each thing on it gets looked up: the real item and price, what reviewers say, and better or similar ideas. The finished list shows up here, usually within half an hour while the home computer is on.</p>
+    <h2>Add a new person's list</h2>
+    <p><b>For someone new.</b> To add more to a list that is already here, open that list and use “Add more to this list” at the bottom. Send a photo of a wish list, or paste links. Each thing on it gets looked up: the real item and price, what reviewers say, and better or similar ideas. The finished list shows up here, usually within half an hour while the home computer is on.</p>
     <label for="fw">Whose list is it?</label>
     <input type="text" id="fw" maxlength="60" placeholder="Their first name" autocomplete="off">
     <label for="ph">Photos of the list (up to 4)</label>
@@ -75,8 +75,8 @@
     j.uploads.forEach(function (u) {
       if (u.status === 'done' && !u.list_slug) return;
       var d = el('div', 'up ' + u.status);
-      if (u.status === 'done') { d.appendChild(document.createTextNode(u.for_whom + "'s list is ready. ")); var a = el('a', '', 'Open it'); a.href = 'list.html?l=' + encodeURIComponent(u.list_slug); d.appendChild(a); }
-      else if (u.status === 'failed') d.textContent = u.for_whom + "'s list did not work" + (u.message ? ': ' + u.message : '.') + ' Send it again.';
+      if (u.status === 'done') { d.appendChild(document.createTextNode(u.adding ? 'New things were added to ' + u.for_whom + "'s list. " : u.for_whom + "'s list is ready. ")); var a = el('a', '', 'Open it'); a.href = 'list.html?l=' + encodeURIComponent(u.list_slug); d.appendChild(a); }
+      else if (u.status === 'failed') d.textContent = (u.adding ? 'Adding to ' : '') + u.for_whom + "'s list did not work" + (u.message ? ': ' + u.message : '.') + ' Send it again.';
       else { busy = true; d.textContent = u.status === 'working' ? 'Checking ' + u.for_whom + "'s list twice… " + (u.message || '') : u.for_whom + "'s list is waiting for the home computer."; }
       ups.appendChild(d);
     });
