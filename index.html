@@ -119,9 +119,7 @@
     r.addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
     p.appendChild(r);
     modeLink(p, 'Kid mode', function () {
-      var n = (window.prompt('Kid mode hides every price and everything anyone has picked, and lets a kid heart what they would love. It stays on until a grown-up types the family password.
-
-What is the kid's first name?') || '').trim();
+      var n = (window.prompt("Kid mode hides every price and everything anyone has picked, and lets a kid heart what they would love. It stays on until a grown-up types the family password. What is the kid’s first name?") || '').trim();
       if (n) { GC.setKid(n); location.reload(); }
     });
     modeLink(p, 'Bagman mode', function () { location.href = 'bagman.html'; });
