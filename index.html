@@ -99,8 +99,14 @@
     var a = el('a', '', w ? 'Picking as ' + w + ' (change)' : 'Tell us who you are'); a.href = '#';
     a.addEventListener('click', function (e) { e.preventDefault(); GC.setWho(); nameLine(); });
     p.appendChild(a);
+    p.appendChild(document.createTextNode(' · '));
+    var r = el('a', '', '↻ Refresh'); r.href = '#';
+    r.addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
+    p.appendChild(r);
   }
   nameLine(); load();
+  // coming back to the page (from another app, or reopening it from the Home Screen) brings in the latest
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 
   // a photo is shrunk on the phone before it is sent
   function shrink(file) {

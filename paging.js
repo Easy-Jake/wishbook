@@ -30,6 +30,9 @@
       });
       row.appendChild(a);
     }
+    var rf = document.createElement('button'); rf.type = 'button'; rf.className = 'tb'; rf.textContent = '↻ Refresh';
+    rf.addEventListener('click', function () { location.reload(); });
+    row.appendChild(rf);
     var p = back.parentNode; p.parentNode.replaceChild(row, p);
   }
 
