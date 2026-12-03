@@ -1,0 +1,67 @@
+// Connects the pages to the family gift store. Nothing about any list lives in the page itself:
+// it is all fetched with the family code that arrives in the shared link.
+window.GC = (function () {
+  'use strict';
+  var BASE = 'https://hldskzgysovkdkayyvlj.supabase.co', PUB = 'sb_publishable_5HwI6oMgpNoYmnP1G55eqQ_KtWkAiCx';
+  var realFetch = window.fetch.bind(window);
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('k')) {
+    ls('gifts-k', qs.get('k')); qs.delete('k');
+    var rest = qs.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
+  }
+  function key() { return ls('gifts-k') || ''; }
+  function rpc(name, args) {
+    return realFetch(BASE + '/rest/v1/rpc/' + name, {
+      method: 'POST', headers: { apikey: PUB, Authorization: 'Bearer ' + PUB, 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ k: key() }, args || {})),
+    }).then(function (r) { if (!r.ok) throw new Error('store ' + r.status); return r.json(); });
+  }
+  function who(ask) {
+    var w = ls('gifts-who') || '';
+    if (!w && ask) {
+      w = (window.prompt('Who is picking? Type your first name, so the family can see who chose what.') || '').trim().slice(0, 40);
+      if (w) ls('gifts-who', w);
+    }
+    return w;
+  }
+  function setWho() {
+    var w = (window.prompt('Your first name:', ls('gifts-who') || '') || '').trim().slice(0, 40);
+    if (w) ls('gifts-who', w);
+    return ls('gifts-who') || '';
+  }
+  function locked(msg) {
+    document.body.innerHTML = '<main style="max-width:560px;margin:0 auto;padding:60px 20px;font:18px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#f6eedd">' +
+      '<h1 style="font-size:30px;margin:0 0 10px">The lights are off</h1><p>' + (msg || 'This page opens with the family link. Ask for the link and open it once on this phone; after that it remembers you.') + '</p></main>';
+    document.body.style.background = '#0b1a17';
+  }
+  function fake(obj) { return Promise.resolve({ ok: true, json: function () { return Promise.resolve(obj); } }); }
+
+  // The list page was written to talk to a small server at api/picks and api/ask. Answer those here.
+  var slug = '', known = {}, chain = Promise.resolve();
+  function install(listSlug) {
+    slug = listSlug;
+    window.fetch = function (url, opt) {
+      var u = String(url), m = (opt && opt.method) || 'GET';
+      if (/(^|\/)api\/picks$/.test(u)) {
+        if (m === 'GET') return rpc('gifts_picks', { l: slug }).then(function (j) { known = Object.assign({}, j.picks || {}); return fake({ picks: j.picks || {}, saved: j.saved }).then(function (x) { return x; }); });
+        var want = (JSON.parse(opt.body).picks) || {}, changes = [];
+        Object.keys(want).forEach(function (id) { if (!known[id]) changes.push({ id: id, on: true }); });
+        Object.keys(known).forEach(function (id) { if (!want[id]) changes.push({ id: id, on: false }); });
+        known = Object.assign({}, want);
+        if (!changes.length) return fake({ ok: true });
+        var name = who(true);
+        chain = chain.then(function () { return rpc('gifts_pick', { l: slug, changes: changes, who: name }); });
+        return chain.then(function (j) { return { ok: true, json: function () { return Promise.resolve(j); } }; });
+      }
+      if (/(^|\/)api\/ask$/.test(u)) {
+        if (m === 'GET') return rpc('gifts_qa', { l: slug }).then(function (j) { return { ok: true, json: function () { return Promise.resolve({ qa: j.qa || [] }); } }; });
+        var b = JSON.parse(opt.body);
+        return rpc('gifts_ask', { l: slug, item: b.id, question: b.q, who: who(true) }).then(function (j) { return { ok: true, json: function () { return Promise.resolve(j); } }; });
+      }
+      return realFetch(url, opt);
+    };
+  }
+  return { rpc: rpc, key: key, who: who, setWho: setWho, locked: locked, install: install };
+})();
