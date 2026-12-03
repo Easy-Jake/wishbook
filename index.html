@@ -59,17 +59,115 @@
   'use strict';
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
   if (!GC.key()) return GC.locked();
-  var timer = null;
+  var timer = null, KID = GC.kid();
   function draw(j) {
     var box = document.getElementById('lists'); box.textContent = '';
     j.lists.forEach(function (l) {
       var a = el('a', 'kid'); a.href = 'list.html?l=' + encodeURIComponent(l.slug);
       a.appendChild(el('b', '', l.title));
       if (l.about) a.appendChild(el('span', '', l.about));
-      a.appendChild(el('em', '', l.count + ' ideas · ' + (l.picked ? l.picked + ' picked, about $' + Math.round(l.total).toLocaleString('en-US') : 'no bulbs lit yet')));
-      var m = el('div', 'mini');
-      for (var i = 0; i < 14; i++) m.appendChild(el('i', i < l.picked ? 'on' : ''));
-      a.appendChild(m); box.appendChild(a);
+      if (!KID) {
+        a.appendChild(el('em', '', l.count + ' ideas · ' + (l.picked ? l.picked + ' picked, about 
+    });
+    var ups = document.getElementById('ups'); ups.textContent = ''; var busy = false;
+    if (KID) return;
+    j.uploads.forEach(function (u) {
+      if (u.status === 'done' && !u.list_slug) return;
+      var d = el('div', 'up ' + u.status);
+      if (u.status === 'done') { d.appendChild(document.createTextNode(u.adding ? 'New things were added to ' + u.for_whom + "'s list. " : u.for_whom + "'s list is ready. ")); var a = el('a', '', 'Open it'); a.href = 'list.html?l=' + encodeURIComponent(u.list_slug); d.appendChild(a); }
+      else if (u.status === 'failed') d.textContent = (u.adding ? 'Adding to ' : '') + u.for_whom + "'s list did not work" + (u.message ? ': ' + u.message : '.') + ' Send it again.';
+      else { busy = true; d.textContent = u.status === 'working' ? 'Checking ' + u.for_whom + "'s list twice… " + (u.message || '') : u.for_whom + "'s list is waiting for the home computer."; }
+      ups.appendChild(d);
+    });
+    clearTimeout(timer);
+    if (busy) timer = setTimeout(load, 20000);
+  }
+  function load() {
+    return GC.rpc('gifts_front').then(function (j) {
+      if (!j || !j.ok) return GC.locked('That password did not work. Type the family password again.');
+      document.getElementById('wait').hidden = true;
+      document.getElementById('add').hidden = !!KID;
+      draw(j);
+      if (!window.__lit) { window.__lit = 1; var s = document.createElement('script'); s.src = 'xmas.js'; document.body.appendChild(s); }
+      else document.querySelectorAll('a.kid').forEach(function (k, i) { k.style.setProperty('--c', ['#d92b2b', '#1f9a4c', '#2463d6', '#f0861a', '#f2c318'][i % 5]); });
+    }).catch(function () { document.getElementById('wait').textContent = 'Could not reach the gift store. Check the connection and try again.'; });
+  }
+  function modeLink(p, text, fn) { p.appendChild(document.createTextNode(' · ')); var x = el('a', '', text); x.href = '#'; x.addEventListener('click', function (e) { e.preventDefault(); fn(); }); p.appendChild(x); }
+  function nameLine() {
+    var p = document.getElementById('sub'), w = GC.who(false);
+    if (KID) {
+      p.textContent = 'Hi ' + KID + '! Pick a list, then tap the heart on anything you would love. ';
+      var out = el('a', '', 'Grown-ups: leave kid mode'); out.href = '#';
+      out.addEventListener('click', function (e) {
+        e.preventDefault();
+        var pw = (window.prompt('Family password, to leave kid mode:') || '').trim().toLowerCase();
+        if (pw && pw === GC.key()) { GC.setKid(''); location.reload(); } else if (pw) window.alert('That is not the family password.');
+      });
+      p.appendChild(out); return;
+    }
+    p.textContent = 'Pick a list. Every gift you pick lights a bulb, and it is saved the moment you tap. ';
+    var a = el('a', '', w ? 'Picking as ' + w + ' (change)' : 'Tell us who you are'); a.href = '#';
+    a.addEventListener('click', function (e) { e.preventDefault(); GC.setWho(); nameLine(); });
+    p.appendChild(a);
+    p.appendChild(document.createTextNode(' · '));
+    var r = el('a', '', '↻ Refresh'); r.href = '#';
+    r.addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
+    p.appendChild(r);
+    modeLink(p, 'Kid mode', function () {
+      var n = (window.prompt('Kid mode hides every price and everything anyone has picked, and lets a kid heart what they would love. It stays on until a grown-up types the family password.\n\nWhat is the kid\'s first name?') || '').trim();
+      if (n) { GC.setKid(n); location.reload(); }
+    });
+    modeLink(p, 'Bagman mode', function () { location.href = 'bagman.html'; });
+  }
+  nameLine(); load();
+  // coming back to the page (from another app, or reopening it from the Home Screen) brings in the latest
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+
+  // a photo is shrunk on the phone before it is sent
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var max = 1500, s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        var q = 0.8, d = c.toDataURL('image/jpeg', q);
+        while (d.length > 1300000 && q > 0.35) { q -= 0.15; d = c.toDataURL('image/jpeg', q); }
+        d.length > 1300000 ? no(new Error('big')) : ok(d);
+      };
+      img.onerror = function () { no(new Error('photo')); };
+      img.src = u;
+    });
+  }
+  document.getElementById('send').addEventListener('click', function () {
+    var btn = this, msg = document.getElementById('addMsg');
+    var fw = document.getElementById('fw').value.trim(), files = [].slice.call(document.getElementById('ph').files, 0, 4);
+    var lk = document.getElementById('lk').value.trim(), nt = document.getElementById('nt').value.trim();
+    if (!fw) { msg.textContent = 'Say whose list it is first.'; return; }
+    if (!files.length && lk.length < 3) { msg.textContent = 'Add a photo, or paste some links.'; return; }
+    var w = GC.who(true);
+    btn.disabled = true; msg.textContent = 'Sending…';
+    Promise.all(files.map(shrink)).then(function (photos) {
+      return GC.rpc('gifts_upload', { for_whom: fw, who: w, links: lk, note: nt, photos: photos });
+    }).then(function (j) {
+      btn.disabled = false;
+      if (j && j.ok) {
+        msg.textContent = 'Got it. It will show up above when it is ready.';
+        document.getElementById('fw').value = ''; document.getElementById('ph').value = ''; document.getElementById('lk').value = ''; document.getElementById('nt').value = '';
+        load();
+      } else msg.textContent = j && j.why === 'busy' ? 'Too many lists sent today. Try again tomorrow.' : 'That did not send. Try again.';
+    }).catch(function (e) { btn.disabled = false; msg.textContent = e && e.message === 'photo' ? 'One of those photos could not be read. Try a screenshot instead.' : 'That did not send. Try again.'; });
+  });
+})();
+</script>
+</body>
+</html>
+ + Math.round(l.total).toLocaleString('en-US') : 'no bulbs lit yet')));
+        var m = el('div', 'mini');
+        for (var i = 0; i < 14; i++) m.appendChild(el('i', i < l.picked ? 'on' : ''));
+        a.appendChild(m);
+      } else a.appendChild(el('em', '', l.count + ' ideas to look through'));
+      box.appendChild(a);
     });
     var ups = document.getElementById('ups'); ups.textContent = ''; var busy = false;
     j.uploads.forEach(function (u) {

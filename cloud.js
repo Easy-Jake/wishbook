@@ -11,6 +11,12 @@ window.GC = (function () {
     var rest = qs.toString();
     history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
   }
+  // a link ending in ?kid=Name opens straight into kid mode for that kid
+  if (qs.get('kid')) {
+    ls('gifts-kid', qs.get('kid').trim().slice(0, 40)); qs.delete('kid');
+    var rest2 = qs.toString();
+    history.replaceState(null, '', location.pathname + (rest2 ? '?' + rest2 : ''));
+  }
   function key() { return ls('gifts-k') || ''; }
   function rpc(name, args) {
     return realFetch(BASE + '/rest/v1/rpc/' + name, {
@@ -18,7 +24,10 @@ window.GC = (function () {
       body: JSON.stringify(Object.assign({ k: key() }, args || {})),
     }).then(function (r) { if (!r.ok) throw new Error('store ' + r.status); return r.json(); });
   }
+  function kid() { return ls('gifts-kid') || ''; }
+  function setKid(name) { ls('gifts-kid', String(name || '').trim().slice(0, 40)); }
   function who(ask) {
+    if (kid()) return kid();
     var w = ls('gifts-who') || '';
     if (!w && ask) {
       w = (window.prompt('Who is picking? Type your first name, so the family can see who chose what.') || '').trim().slice(0, 40);
@@ -54,10 +63,11 @@ window.GC = (function () {
 
   // The list page was written to talk to a small server at api/picks and api/ask. Answer those here.
   var slug = '', known = {}, chain = Promise.resolve();
-  function install(listSlug) {
+  function install(listSlug, kidMode) {
     slug = listSlug;
     window.fetch = function (url, opt) {
       var u = String(url), m = (opt && opt.method) || 'GET';
+      if (kidMode && /(^|\/)api\/(picks|ask)$/.test(u)) return fake(m === 'GET' ? { picks: {}, qa: [] } : { ok: true });
       if (/(^|\/)api\/picks$/.test(u)) {
         if (m === 'GET') return rpc('gifts_picks', { l: slug }).then(function (j) { known = Object.assign({}, j.picks || {}); return fake({ picks: j.picks || {}, saved: j.saved }).then(function (x) { return x; }); });
         var want = (JSON.parse(opt.body).picks) || {}, changes = [];
@@ -93,5 +103,5 @@ window.GC = (function () {
       img.src = u;
     });
   }
-  return { rpc: rpc, key: key, who: who, setWho: setWho, locked: locked, install: install, shrink: shrink };
+  return { rpc: rpc, key: key, who: who, setWho: setWho, locked: locked, install: install, shrink: shrink, kid: kid, setKid: setKid };
 })();

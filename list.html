@@ -545,7 +545,17 @@ window.__giftsMain = (function () {
     window.GIFTS = j.data; window.GIFT_SLUG = j.slug; window.GIFT_TITLE = j.title;
     document.title = j.title + ' · Christmas 2026';
     document.getElementById('listTitle').textContent = j.title;
-    GC.install(j.slug);
+    var kid = GC.kid();
+    if (kid) {
+      // kid mode: nothing about prices, stores or what has been picked ever reaches the page
+      try { localStorage.removeItem('gifts-picks-' + j.slug); } catch (e) {}
+      j.data.items.forEach(function (it) {
+        it.price_text = ' '; it.price_num = null; it.links = []; it.note = ''; it.why = ''; it.verdict = ''; it.origin = ''; it.instead_of = '';
+        it.recommended = false; it.top = false; it.choice_group = '';
+        it.blurb = ((it.blurb || '').match(/[^.!?]+[.!?]*\s*/g) || []).filter(function (s) { return !/\$|price|cheap|budget|cost|money|afford|pricey|expensive/i.test(s); }).join('').trim();
+      });
+    }
+    GC.install(j.slug, !!kid);
     window.__giftsMain();
     (function () {
       var n0 = j.data.items.length, btn = document.getElementById('amSend'), msg = document.getElementById('amMsg'), poll = null;
@@ -576,7 +586,8 @@ window.__giftsMain = (function () {
     })();
     var s = document.createElement('script'); s.src = 'xmas.js'; document.body.appendChild(s);
     var pg = document.createElement('script'); pg.src = 'paging.js'; document.body.appendChild(pg);
-    var mk = document.createElement('script'); mk.src = 'marks.js'; document.body.appendChild(mk);
+    var mk = document.createElement('script'); mk.src = kid ? 'kid.js' : 'marks.js'; document.body.appendChild(mk);
+    if (kid) { var am = document.getElementById('addmore'); if (am) am.remove(); }
   }).catch(function () { GC.locked('Could not reach the gift store. Check the connection and try again.'); });
 })();
 </script>

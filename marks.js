@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var slug = window.GIFT_SLUG, main = document.getElementById('main');
-  if (!slug || !main || !window.GC) return;
+  if (!slug || !main || !window.GC || GC.kid()) return;
   var KINDS = [
     { k: 'ordered', off: 'Already ordered', on: '✓ Ordered', label: 'Ordered' },
     { k: 'owned', off: 'Already has it', on: '✓ Already has it', label: 'Already has it' },
@@ -19,6 +19,7 @@
     '.markline { font-size: 14.5px; font-weight: 700; padding: 8px 11px; border-radius: 6px; background: #efe3c6; color: #2b1d14; }',
     '.markline.ordered { background: #d9efdf; color: #14532b; }',
     '.markline.owned { background: #dbe6fb; color: #173a80; }',
+    '.likeline { font-size: 14.5px; font-weight: 700; padding: 8px 11px; border-radius: 6px; background: #fbdcdc; color: #8f1818; }',
     // a gift that is owned or not liked folds down to its name, so the list gets shorter
     '.card.folded .pic, .card.folded .blurb, .card.folded .note, .card.folded .why, .card.folded .links, .card.folded .askbtn, .card.folded .askform, .card.folded .qa, .card.folded .pickbtn, .card.folded .origin, .card.folded .price { display: none; }',
     '.card.folded { opacity: .78; }',
@@ -26,7 +27,7 @@
   ].join('\n');
   document.head.appendChild(st);
 
-  var state = {};   // item id -> { ordered: {who, at}, ... }
+  var state = {}, likes = {};   // item id -> { ordered: {who, at}, ... }; item id -> [names of kids who love it]
   function draw(card) {
     var id = card.dataset.id, m = state[id] || {}, body = card.querySelector('.body');
     if (!body) return;
@@ -37,6 +38,11 @@
       line.className = 'markline ' + on[0].k;
       line.textContent = on.map(function (x) { return x.label + (m[x.k].who ? ' (' + m[x.k].who + ')' : ''); }).join(' · ');
     } else if (line) line.remove();
+    var lv = body.querySelector('.likeline'), fans = likes[id] || [];
+    if (fans.length) {
+      if (!lv) { lv = document.createElement('div'); lv.className = 'likeline'; body.insertBefore(lv, body.children[1] || null); }
+      lv.textContent = '♥ ' + fans.join(' and ') + (fans.length === 1 ? ' would love this' : ' would both love this');
+    } else if (lv) lv.remove();
     card.classList.toggle('folded', !!(m.owned || m.dislike));
     card.querySelectorAll('.marks button').forEach(function (b) {
       var x = KINDS.filter(function (q) { return q.k === b.dataset.k; })[0], isOn = !!m[x.k];
@@ -66,5 +72,5 @@
     body.appendChild(row);
   });
 
-  GC.rpc('gifts_marks', { l: slug }).then(function (j) { if (j && j.ok) { state = j.marks || {}; drawAll(); } }).catch(function () {});
+  GC.rpc('gifts_marks', { l: slug }).then(function (j) { if (j && j.ok) { state = j.marks || {}; likes = j.likes || {}; drawAll(); } }).catch(function () {});
 })();

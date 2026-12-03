@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bagman mode · Christmas 2026</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1a17; color: #f6eedd; font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 16px 60px; }
+  h1 { margin: 0 0 4px; font-size: 40px; }
+  p.sub { margin: 0 0 14px; color: #a9b8ad; font-size: 15px; }
+  .topbtns { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 14px; }
+  .tb { font: inherit; font-size: 17px; font-weight: 700; padding: 12px 18px; border-radius: 6px; border: 2px solid #f2c318; color: #f2c318; background: transparent; text-decoration: none; cursor: pointer; }
+  .tabs { display: flex; gap: 8px; margin: 0 0 16px; }
+  .tabs button { flex: 1; font: inherit; font-size: 15.5px; font-weight: 700; padding: 11px 6px; border-radius: 999px; border: 1px solid #24413a; background: #12261f; color: #f6eedd; cursor: pointer; }
+  .tabs button.on { background: #f6eedd; color: #0b1a17; }
+  h2 { font-family: 'Strand', 'Brush Script MT', cursive; font-weight: 400; font-size: 32px; margin: 26px 0 2px; }
+  .tot { color: #f2c318; font-weight: 700; font-size: 15.5px; margin: 0 0 10px; }
+  .row { display: flex; gap: 12px; align-items: flex-start; background: #f7edd8; color: #2b1d14; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .row img, .row .noimg { width: 62px; height: 62px; object-fit: contain; background: #fff; border-radius: 4px; flex: 0 0 auto; }
+  .row .t { flex: 1; min-width: 0; }
+  .row b { display: block; font-size: 16px; line-height: 1.25; }
+  .row .pr { color: #b3201f; font-weight: 700; font-size: 15px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .tag { font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #e8dcc0; color: #5b4a37; }
+  .tag.picked { background: #f2c318; color: #2b1d14; } .tag.ordered { background: #1f9a4c; color: #fff; }
+  .tag.like { background: #d92b2b; color: #fff; } .tag.owned { background: #2463d6; color: #fff; } .tag.dislike { background: #5b4a37; color: #fff; }
+  .log { background: #12261f; border-left: 5px solid #24413a; border-radius: 6px; padding: 9px 12px; margin-bottom: 6px; font-size: 15.5px; }
+  .log small { display: block; color: #a9b8ad; font-size: 13px; }
+  .none { color: #a9b8ad; padding: 20px 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bagman mode</h1>
+  <p class="sub">Who picked, ordered and loved what. Every tap on the lists is kept here.</p>
+  <div class="topbtns"><a class="tb" href="./">‹ All lists</a><button class="tb" id="rf" type="button">↻ Refresh</button></div>
+  <div class="tabs"><button data-t="list" class="on">By list</button><button data-t="person">By person</button><button data-t="recent">Latest taps</button></div>
+  <div id="out"><p class="none">Checking the list twice…</p></div>
+</main>
+<script src="cloud.js"></script>
+<script>
+(function () {
+  'use strict';
+  if (!GC.key()) return GC.locked();
+  if (GC.kid()) { location.replace('./'); return; }
+  var WORD = { picked: 'Picked', ordered: 'Ordered', like: '♥ Loved', owned: 'Already has it', dislike: "Don't like" };
+  var VERB = { picked: 'picked', unpicked: 'un-picked', ordered: 'marked as ordered', unordered: 'un-marked ordered on', like: 'loved', unlike: 'took the heart off',
+    owned: 'said they already have', unowned: 'un-marked already has it on', dislike: "said they don't like", undislike: "took back don't like on" };
+  var data = null, tab = 'list', out = document.getElementById('out');
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+  function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  function when(s) { var d = new Date(s); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function itemRow(it, tags) {
+    var r = el('div', 'row');
+    if (it.image) { var im = el('img'); im.loading = 'lazy'; im.alt = ''; im.src = it.image; r.appendChild(im); } else r.appendChild(el('div', 'noimg'));
+    var t = el('div', 't'); t.appendChild(el('b', '', it.name)); t.appendChild(el('span', 'pr', it.price_text || 'check price'));
+    var g = el('div', 'tags'); tags.forEach(function (x) { g.appendChild(el('span', 'tag ' + x.kind, x.text)); }); t.appendChild(g);
+    r.appendChild(t); return r;
+  }
+  function sum(rows, kind) { var seen = {}, s = 0, n = 0; rows.forEach(function (r) { if (r.kind === kind && !seen[r.list + r.id]) { seen[r.list + r.id] = 1; n++; if (typeof r.price_num === 'number') s += r.price_num; } }); return { n: n, s: s }; }
+  function draw() {
+    out.textContent = '';
+    if (!data.rows.length && tab !== 'recent') { out.appendChild(el('p', 'none', 'Nobody has picked or loved anything yet.')); return; }
+    if (tab === 'list') {
+      var lists = [], by = {};
+      data.rows.forEach(function (r) { if (!by[r.list]) { by[r.list] = { title: r.title, rows: [] }; lists.push(by[r.list]); } by[r.list].rows.push(r); });
+      lists.forEach(function (l) {
+        out.appendChild(el('h2', '', l.title));
+        var p = sum(l.rows, 'picked'), o = sum(l.rows, 'ordered');
+        out.appendChild(el('p', 'tot', p.n + ' picked, about ' + money(p.s) + (o.n ? ' · ' + o.n + ' ordered, about ' + money(o.s) : '')));
+        var items = [], seen = {};
+        l.rows.forEach(function (r) { if (!seen[r.id]) { seen[r.id] = { it: r, tags: [] }; items.push(seen[r.id]); } seen[r.id].tags.push({ kind: r.kind, text: WORD[r.kind] + (r.who ? ' · ' + r.who : '') }); });
+        items.forEach(function (x) { out.appendChild(itemRow(x.it, x.tags)); });
+      });
+    } else if (tab === 'person') {
+      var people = [], pb = {};
+      data.rows.forEach(function (r) { var w = r.who || 'No name given'; if (!pb[w]) { pb[w] = []; people.push(w); } pb[w].push(r); });
+      people.sort().forEach(function (w) {
+        out.appendChild(el('h2', '', w));
+        var p = sum(pb[w], 'picked'), o = sum(pb[w], 'ordered'), lk = sum(pb[w], 'like');
+        var bits = []; if (p.n) bits.push(p.n + ' picked, about ' + money(p.s)); if (o.n) bits.push(o.n + ' ordered, about ' + money(o.s)); if (lk.n) bits.push(lk.n + ' loved');
+        out.appendChild(el('p', 'tot', bits.join(' · ')));
+        pb[w].forEach(function (r) { out.appendChild(itemRow(r, [{ kind: r.kind, text: WORD[r.kind] }, { kind: '', text: r.title }])); });
+      });
+    } else {
+      if (!data.recent.length) { out.appendChild(el('p', 'none', 'No taps yet.')); return; }
+      data.recent.forEach(function (r) {
+        var d = el('div', 'log'); d.textContent = (r.who || 'Someone') + ' ' + (VERB[r.kind] || r.kind) + ' ' + r.name;
+        d.appendChild(el('small', '', r.title + ' · ' + when(r.at))); out.appendChild(d);
+      });
+    }
+  }
+  function load() {
+    GC.rpc('gifts_ledger').then(function (j) {
+      if (!j || !j.ok) return GC.locked('That password did not work. Type the family password again.');
+      data = j; draw();
+      if (!window.__lit) { window.__lit = 1; var s = document.createElement('script'); s.src = 'xmas.js'; document.body.appendChild(s); }
+    }).catch(function () { out.textContent = 'Could not reach the gift store. Check the connection and try again.'; });
+  }
+  [].forEach.call(document.querySelectorAll('.tabs button'), function (b) {
+    b.addEventListener('click', function () { tab = b.dataset.t; [].forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.classList.toggle('on', x === b); }); if (data) draw(); });
+  });
+  document.getElementById('rf').addEventListener('click', load);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  load();
+})();
+</script>
+</body>
+</html>
