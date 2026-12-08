@@ -1,6 +1,7 @@
-// Shorter gift cards, with the buttons as one row of icons under the picture, the way a social app does it:
-// Pick, Ordered, Has it, Not this, Ask. Each lights up when it is on. The description, note and stores sit
-// behind one "More" line. On your own list the row is not used: you keep your own three buttons.
+// Gift cards laid out the way a shop lays out a product: picture, name, price (smaller than the name),
+// two lines of what it is, then one wide "Pick" button with three smaller boxes under it for Ordered,
+// Has it and Not this. The note, the stores and "Ask a question" sit behind one "More" line.
+// On your own list the wide button and the three boxes are not used: you keep your own three buttons.
 (function () {
   'use strict';
   var main = document.getElementById('main'), slug = window.GIFT_SLUG;
@@ -14,26 +15,28 @@
     // no "Choose one of these" heading or dashed box round a group of alternatives
     '.choice > .choice-head { display: none !important; }',
     '.choice { border: 0 !important; padding: 0 !important; margin: 0 0 14px !important; background: transparent !important; }',
-    shut + '.note, ' + shut + '.why, ' + shut + '.links, ' + shut + '.askform, ' + shut + '.qa { display: none; }',
+    // the name leads; the price is smaller than it
+    '.card .name { font-size: 20px; }',
+    '.card .price { font-size: 16.5px; font-weight: 700; }',
+    shut + '.note, ' + shut + '.why, ' + shut + '.links, ' + shut + '.askbtn, ' + shut + '.askform, ' + shut + '.qa { display: none; }',
     shut + '.blurb { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }',
     '.morebtn { align-self: flex-start; font: inherit; font-size: 15px; font-weight: 700; padding: 4px 0; border: 0; background: transparent; color: #8a5a12; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }',
-    '.card.folded .morebtn { display: none; }',
+    '.card.folded .morebtn, .card.folded .pickbig { display: none; }',
     '.card .links { flex-direction: column; gap: 4px; }',
     '.card .links a { border: 0; background: transparent; padding: 4px 0; border-radius: 0; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }',
-    // the icon row replaces the big button and the three marks
-    mine ? '' : '.card .pickbtn, .card .marks, .card .askbtn { display: none !important; }',
-    '.gacts { display: flex; align-items: flex-start; gap: 2px; margin: -2px -6px 2px; }',
-    '.gacts button { flex: 0 0 auto; min-width: 58px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 0; background: transparent; color: #2b1d14; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.15; cursor: pointer; -webkit-tap-highlight-color: transparent; }',
-    '.gacts button.right { margin-left: auto; }',
-    '.gacts svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }',
-    '.gacts button span { max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-    '.gacts button.on { font-weight: 800; }',
-    '.gacts button.on svg { stroke-width: 2.1; }',
-    '.gacts button[data-a=pick].on { color: #b97a00; } .gacts button[data-a=pick].on svg { fill: #f2c318; }',
-    '.gacts button[data-a=ordered].on { color: #14803c; } .gacts button[data-a=ordered].on svg { fill: #bfe8cc; }',
-    '.gacts button[data-a=owned].on { color: #1d4fb3; } .gacts button[data-a=owned].on svg { fill: #cfdcf9; }',
-    '.gacts button[data-a=dislike].on { color: #8f1818; }',
-    '.gacts button:active svg { transform: scale(.88); }',
+    '.card .askbtn { width: auto; align-self: flex-start; border: 0; border-radius: 0; padding: 4px 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; }',
+    // the wide button and the three boxes replace the old button and marks
+    mine ? '' : '.card .pickbtn, .card .marks { display: none !important; }',
+    '.pickbig { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 4px; padding: 15px 12px; border-radius: 8px; border: 2px solid #2b1d14; background: #2b1d14; color: #fff7e6; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; }',
+    '.pickbig.on { background: #f2c318; border-color: #c99a00; color: #2b1d14; }',
+    '.pickbig svg, .gacts svg { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }',
+    '.gacts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }',
+    '.gacts button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 4px; border-radius: 8px; border: 1.5px solid #cdbb95; background: transparent; color: #4a3b2c; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent; }',
+    '.gacts svg { width: 19px; height: 19px; }',
+    '.gacts button[data-a=ordered].on { background: #1f9a4c; border-color: #1f9a4c; color: #fff; }',
+    '.gacts button[data-a=owned].on { background: #2463d6; border-color: #2463d6; color: #fff; }',
+    '.gacts button[data-a=dislike].on { background: #5b4a37; border-color: #5b4a37; color: #fff; }',
+    '.pickbig:active, .gacts button:active { transform: scale(.98); }',
   ].join('\n');
   document.head.appendChild(st);
 
@@ -42,59 +45,54 @@
     ordered: '<path d="M3.5 7.5 12 3.5l8.5 4v9.5L12 21l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4"/><path d="M12 11.5V21"/>',
     owned: '<path d="M4 11.5 12 4.5l8 7V20.5H4z"/><path d="m9 14.5 2.3 2.3 4-4.3"/>',
     dislike: '<circle cx="12" cy="12" r="8.5"/><path d="m6.2 6.2 11.6 11.6"/>',
-    ask: '<path d="M4 5.5h16v10.5H10l-5 4v-4H4z"/>',
   };
-  var ACTS = [
-    { a: 'pick', off: 'Pick' },
-    { a: 'ordered', off: 'Ordered' },
-    { a: 'owned', off: 'Has it' },
-    { a: 'dislike', off: 'Not this' },
-    { a: 'ask', off: 'Ask', right: true },
-  ];
+  var SMALL = [{ a: 'ordered', off: 'Ordered' }, { a: 'owned', off: 'Has it' }, { a: 'dislike', off: 'Not this' }];
   var pickedBy = {};
   function mark(card, k) { return card.querySelector('.marks button[data-k=' + k + ']'); }
+  function svg(a) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[a] + '</svg><span></span>'; }
 
   main.querySelectorAll('.card').forEach(function (card) {
     var body = card.querySelector('.body'); if (!body) return;
-    // the "More" line
+    // the "More" line, last on the card
     var b = document.createElement('button'); b.type = 'button'; b.className = 'morebtn';
-    function label() { b.textContent = card.classList.contains('open') ? 'Less ▴' : (mine ? 'More about this ▾' : 'More: stores and notes ▾'); }
+    function label() { b.textContent = card.classList.contains('open') ? 'Less ▴' : (mine ? 'More about this ▾' : 'More: stores, notes, ask a question ▾'); }
     b.addEventListener('click', function () { card.classList.toggle('open'); label(); });
     label();
     var after = body.querySelector('.blurb') || body.querySelector('.price') || body.querySelector('.name');
-    if (after && after.nextSibling) body.insertBefore(b, after.nextSibling); else body.appendChild(b);
-    if (mine) return;
+    if (mine) { if (after && after.nextSibling) body.insertBefore(b, after.nextSibling); else body.appendChild(b); return; }
 
-    // the icon row, first thing under the picture
+    // one wide Pick button, then three smaller boxes, straight under the price and the two lines about it
+    var big = document.createElement('button'); big.type = 'button'; big.className = 'pickbig'; big.innerHTML = svg('pick');
+    big.addEventListener('click', function () {
+      var p = card.querySelector('.pickbtn'); if (!p) return;
+      if (!card.classList.contains('picked')) pickedBy[card.dataset.id] = (window.GC && GC.who()) || '';
+      p.click();
+    });
     var row = document.createElement('div'); row.className = 'gacts'; var btn = {};
-    ACTS.forEach(function (x) {
-      var el = document.createElement('button'); el.type = 'button'; el.dataset.a = x.a; if (x.right) el.className = 'right';
-      el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[x.a] + '</svg><span></span>';
+    SMALL.forEach(function (x) {
+      var el = document.createElement('button'); el.type = 'button'; el.dataset.a = x.a; el.innerHTML = svg(x.a);
       el.lastChild.textContent = x.off;
-      el.addEventListener('click', function () {
-        if (x.a === 'pick') { var p = card.querySelector('.pickbtn'); if (p) { if (!card.classList.contains('picked')) pickedBy[card.dataset.id] = (window.GC && GC.who()) || ''; p.click(); } }
-        else if (x.a === 'ask') { card.classList.add('open'); label(); var q = card.querySelector('.askbtn'); if (q) q.click(); setTimeout(function () { var f = card.querySelector('.askform textarea, .askform input'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); } }, 60); }
-        else { var m = mark(card, x.a); if (m) m.click(); }
-      });
+      el.addEventListener('click', function () { var m = mark(card, x.a); if (m) m.click(); });
       row.appendChild(el); btn[x.a] = el;
     });
-    body.insertBefore(row, body.firstChild);
+    var ref = after ? after.nextSibling : null;
+    body.insertBefore(big, ref); body.insertBefore(row, ref); body.insertBefore(b, ref);
 
     function sync() {
       var on = card.classList.contains('picked');
-      if (btn.pick.classList.contains('on') !== on) btn.pick.classList.toggle('on', on);
-      var who = on ? (pickedBy[card.dataset.id] || 'Picked') : 'Pick';
-      if (btn.pick.lastChild.textContent !== who) btn.pick.lastChild.textContent = who;
-      ['ordered', 'owned', 'dislike'].forEach(function (k) {
-        var m = mark(card, k), isOn = !!(m && m.classList.contains('on'));
-        if (btn[k].classList.contains('on') !== isOn) btn[k].classList.toggle('on', isOn);
+      if (big.classList.contains('on') !== on) big.classList.toggle('on', on);
+      var who = pickedBy[card.dataset.id], t = on ? ('✓ Picked' + (who ? ' by ' + who : '') + ' · tap to undo') : 'Pick this';
+      if (big.lastChild.textContent !== t) big.lastChild.textContent = t;
+      SMALL.forEach(function (x) {
+        var m = mark(card, x.a), isOn = !!(m && m.classList.contains('on'));
+        if (btn[x.a].classList.contains('on') !== isOn) btn[x.a].classList.toggle('on', isOn);
       });
     }
     card.__sync = sync; sync();
     new MutationObserver(sync).observe(card, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
   });
 
-  // who picked each thing, shown under the gift icon
+  // who picked each thing, shown on the wide button
   if (!mine && slug && window.GC) GC.rpc('gifts_picks', { l: slug }).then(function (j) {
     if (!j || !j.ok) return;
     Object.keys(j.by || {}).forEach(function (id) { if (!pickedBy[id]) pickedBy[id] = j.by[id]; });
