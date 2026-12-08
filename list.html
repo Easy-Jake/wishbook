@@ -556,7 +556,7 @@ window.__giftsMain = (function () {
       });
     }
     // your own list: nothing about what has been picked ever reaches the page
-    var mine = !kid && !!j.mine;
+    var mine = !kid && !!j.mine; window.GIFT_MINE = mine;
     if (mine) { try { localStorage.removeItem(GC.site + 'gifts-picks-' + j.slug); } catch (e) {} }
     GC.install(j.slug, !!kid || mine);
     window.__giftsMain();
@@ -589,6 +589,7 @@ window.__giftsMain = (function () {
     })();
     var s = document.createElement('script'); s.src = 'xmas.js'; document.body.appendChild(s);
     var pg = document.createElement('script'); pg.src = 'paging.js'; document.body.appendChild(pg);
+    var cp = document.createElement('script'); cp.src = 'compact.js'; document.body.appendChild(cp);
     var mk = document.createElement('script'); mk.src = kid ? 'kid.js' : mine ? 'mine.js' : 'marks.js'; document.body.appendChild(mk);
     if (kid) { var am = document.getElementById('addmore'); if (am) am.remove(); }
   }).catch(function () { GC.locked('Could not reach the gift store. Check the connection and try again.'); });
