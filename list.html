@@ -271,7 +271,6 @@ window.__giftsMain = (function () {
   function toggle(it) {
     if (picks[it.id]) { delete picks[it.id]; }
     else {
-      if (it.choice_group) ITEMS.forEach(function (o) { if (o.choice_group === it.choice_group) delete picks[o.id]; });
       picks[it.id] = 1;
     }
     save(); refresh();
