@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Settings · Christmas 2026</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1a17; color: #f6eedd; font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 22px 16px 70px; }
+  h1 { margin: 0 0 4px; font-size: 34px; }
+  h2 { margin: 30px 0 8px; font-size: 22px; color: #f2c318; }
+  p.sub { margin: 0 0 14px; color: #a9b8ad; font-size: 15px; }
+  a { color: #f2c318; }
+  .p { background: #12261f; border-radius: 8px; padding: 13px 14px; margin-bottom: 10px; }
+  .p b { font-size: 19px; }
+  .p small { color: #a9b8ad; margin-left: 6px; }
+  .pw { display: block; margin: 6px 0 8px; font: 700 21px/1.2 ui-monospace, Menlo, Consolas, monospace; color: #fff7d1; letter-spacing: .3px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button, select { font: inherit; font-size: 14.5px; font-weight: 700; padding: 9px 11px; border-radius: 6px; border: 1px solid #2c4d43; background: transparent; color: #f6eedd; cursor: pointer; }
+  button.on { background: #1f9a4c; border-color: #1f9a4c; color: #fff; }
+  button.red { background: #d92b2b; border-color: #d92b2b; color: #fff; }
+  input[type=text] { font: inherit; padding: 10px; border-radius: 6px; border: 0; background: #f7edd8; color: #2b1d14; flex: 1 1 150px; min-width: 0; }
+  label.own { display: inline-block; margin: 4px 10px 4px 0; font-size: 15.5px; }
+  #msg { position: sticky; bottom: 0; background: #071210; color: #f2c318; font-weight: 700; padding: 10px 12px; margin-top: 16px; border-radius: 6px; min-height: 44px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Settings</h1>
+  <p class="sub"><a href="./">‹ All lists</a> · Only you can open this page. Everyone's password is here, so you can always look one up or change it.</p>
+  <div id="out"><p class="sub">Checking the list twice…</p></div>
+  <div id="msg"></div>
+</main>
+<script src="cloud.js"></script>
+<script>
+(function () {
+  'use strict';
+  if (!GC.signedIn()) return GC.gate();
+  var out = document.getElementById('out'), msg = document.getElementById('msg');
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+  function say(t) { msg.textContent = t; }
+  var WHY = { shortpass: 'That password is too short. Use at least four letters.', passtaken: 'Someone already has that password. Pick another.', already: 'That person is already here.', bad: 'That did not work. Check what was typed.', full: 'No more room.', denied: 'Only the master can change this.' };
+  function set(what, a, b, done) {
+    say('Saving…');
+    GC.rpc('gifts_admin_set', { what: what, a: a, b: b }).then(function (j) {
+      if (!j || !j.ok) { say(WHY[j && j.why] || 'That did not save. Try again.'); return; }
+      say(done ? done(j) : 'Saved.'); load(true);
+    }).catch(function () { say('Could not reach the gift store. Try again.'); });
+  }
+  function toggle(row, text, on, fn) { var b = el('button', on ? 'on' : '', (on ? '✓ ' : '') + text); b.type = 'button'; b.addEventListener('click', function () { fn(!on); }); row.appendChild(b); return b; }
+  function draw(j) {
+    out.textContent = '';
+    out.appendChild(el('h2', '', 'You'));
+    var you = el('div', 'p');
+    you.appendChild(el('p', 'sub', 'Your own list hides what people have picked for you, the same as everyone else’s does for them. Switch this on to see everything, your own list included.'));
+    var yr = el('div', 'row'); toggle(yr, 'See everything, including my own list', j.all, function (v) { set('seeall', '', v ? 'true' : 'false', function () { return v ? 'You now see everything. Your own surprises too.' : 'Your own list is a surprise again.'; }); });
+    you.appendChild(yr); out.appendChild(you);
+
+    out.appendChild(el('h2', '', 'People and passwords'));
+    j.people.forEach(function (p) {
+      var d = el('div', 'p');
+      d.appendChild(el('b', '', p.name));
+      d.appendChild(el('small', '', (p.kind === 'kid' ? 'kid' : 'grown-up') + (p.master ? ' · master' : '') + (p.lists.length ? ' · list: ' + p.lists.join(', ') : '')));
+      d.appendChild(el('span', 'pw', p.pass || '(no password yet)'));
+      var r = el('div', 'row');
+      var np = el('button', '', 'New Christmas password'); np.type = 'button';
+      np.addEventListener('click', function () { if (window.confirm('Give ' + p.name + ' a new password? The old one stops working.')) set('newpass', p.name, '', function (x) { return p.name + '’s new password: ' + x.pass; }); });
+      r.appendChild(np);
+      var own = el('button', '', 'Type one'); own.type = 'button';
+      own.addEventListener('click', function () { var t = (window.prompt('A password for ' + p.name + ' (at least four letters):') || '').trim(); if (t) set('newpass', p.name, t, function (x) { return p.name + '’s new password: ' + x.pass; }); });
+      r.appendChild(own);
+      if (p.kind !== 'kid') {
+        toggle(r, 'Sees prices on own list', p.prices, function (v) { set('prices', p.name, v ? 'true' : 'false'); });
+        if (!p.master) toggle(r, 'Bagman', p.bagman, function (v) { set('bagman', p.name, v ? 'true' : 'false'); });
+      }
+      d.appendChild(r); out.appendChild(d);
+    });
+    var add = el('div', 'p'); add.appendChild(el('b', '', 'Add a person'));
+    var ar = el('div', 'row'); ar.style.marginTop = '8px';
+    var nm = el('input'); nm.type = 'text'; nm.placeholder = 'First name'; nm.maxLength = 30; ar.appendChild(nm);
+    var kd = el('select'); [['grownup', 'Grown-up'], ['kid', 'Kid']].forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; kd.appendChild(x); }); ar.appendChild(kd);
+    var ab = el('button', 'red', 'Add'); ab.type = 'button';
+    ab.addEventListener('click', function () { var n = nm.value.trim(); if (n) set('addperson', n, kd.value, function (x) { return n + ' is added. Their Christmas password: ' + x.pass; }); });
+    ar.appendChild(ab); add.appendChild(ar); out.appendChild(add);
+
+    out.appendChild(el('h2', '', 'Whose list is whose'));
+    out.appendChild(el('p', 'sub', 'The person a list is for never sees what has been picked or ordered on it.'));
+    j.lists.forEach(function (l) {
+      var d = el('div', 'p'); d.appendChild(el('b', '', l.title));
+      var box = el('div'); box.style.marginTop = '6px';
+      j.people.forEach(function (p) {
+        var lab = el('label', 'own'), c = el('input'); c.type = 'checkbox'; c.checked = (l.owners || []).indexOf(p.name) >= 0;
+        c.addEventListener('change', function () {
+          var names = [].slice.call(box.querySelectorAll('input')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+          set('owners', l.slug, names.join(','));
+        });
+        c.value = p.name; lab.appendChild(c); lab.appendChild(document.createTextNode(' ' + p.name)); box.appendChild(lab);
+      });
+      d.appendChild(box); out.appendChild(d);
+    });
+  }
+  function load(quiet) {
+    GC.rpc('gifts_admin').then(function (j) {
+      if (!j || !j.ok) return GC.locked('That password did not work. Type it again.');
+      if (j.denied) { out.textContent = ''; out.appendChild(el('p', 'sub', 'This page is only for Jake.')); return; }
+      var y = window.scrollY; draw(j); if (quiet) window.scrollTo(0, y);
+    }).catch(function () { say('Could not reach the gift store. Check the connection and try again.'); });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

@@ -48,23 +48,35 @@ window.GC = (function () {
   function redBtn(box, text) { var b = mk('button', BTN + 'margin-top:12px;border:0;background:#d92b2b;color:#fff', text); b.type = 'button'; box.appendChild(b); return b; }
   function plainBtn(box, text) { var b = mk('button', BTN + 'margin-top:12px;border:2px solid #2c4d43;background:transparent;color:#a9b8ad;font-weight:400', text); b.type = 'button'; box.appendChild(b); return b; }
 
-  // the password screen: the first time on a phone, and again whenever someone wants to change who is picking
+  // What the store said about the person signed in on this phone (their own password names them).
+  function info() { try { return JSON.parse(ls('gifts-info') || 'null'); } catch (e) { return null; } }
+  function remember(j) {
+    var isKid = j.kind === 'kid';
+    ls('gifts-me', isKid ? '' : j.name); ls('gifts-kid', isKid ? j.name : '');
+    ls('gifts-info', JSON.stringify({ name: j.name, kind: j.kind, bagman: !!j.bagman, master: !!j.master, prices: !!j.prices, all: !!j.all }));
+  }
+  // the password screen: the first time on a phone, and again whenever someone else wants to use it.
+  // Each person has their own Christmas password, and the password is what says who they are.
   function locked(msg) {
     var sw = switching() && !!key();
     var s = screen(sw ? 'Switch person' : 'The lights are off');
-    s.msg.innerHTML = msg || (sw ? 'Type the family password again to change who is picking on this phone.' : 'This is a family page. Type the family password once and this phone remembers it.');
-    var pw = field(s.box, 'Family password'); pw.autocapitalize = 'none'; pw.maxLength = 80;
+    s.msg.innerHTML = msg || (sw ? 'Type the Christmas password of whoever is using this phone now.' : 'This is a family page. Type your own Christmas password once and this phone remembers you.');
+    var pw = field(s.box, 'Your Christmas password'); pw.autocapitalize = 'none'; pw.maxLength = 80;
     var goBtn = redBtn(s.box, sw ? 'Continue' : 'Turn them on');
     if (sw) plainBtn(s.box, 'Cancel, stay as ' + (who() || 'I am')).addEventListener('click', function () { ls('gifts-switch', ''); location.reload(); });
     function go() {
       var v = pw.value.trim().toLowerCase();
       if (!v) return;
-      rpc('gifts_people', { k: v }).then(function (j) {
-        if (!j || !j.ok) { s.msg.textContent = 'That password did not work. Check the spelling and try again.'; return; }
+      rpc('gifts_signin', { k: v }).then(function (j) {
+        if (!j || !j.ok) { s.msg.textContent = j && j.why === 'wait' ? 'Too many wrong tries from here. Wait ten minutes, then try again.' : 'That password did not work. Check the spelling and try again.'; return; }
+        var wasSwitch = switching();
         ls('gifts-k', v);
-        if (switching()) { ls('gifts-switch', ''); ls('gifts-me', ''); ls('gifts-kid', ''); }
+        if (j.name) { ls('gifts-switch', ''); remember(j); return location.reload(); }
+        // the old shared family password, while it is still in use: it does not say who you are, so ask
+        ls('gifts-info', '');
+        if (wasSwitch) { ls('gifts-switch', ''); ls('gifts-me', ''); ls('gifts-kid', ''); }
         if (who()) return location.reload();
-        picker(j.people);
+        picker();
       }).catch(function () { s.msg.textContent = 'Could not reach the gift store. Check the connection and try again.'; });
     }
     goBtn.addEventListener('click', go);
@@ -87,10 +99,12 @@ window.GC = (function () {
   function picker(people) {
     if (!people) {
       return rpc('gifts_people').then(function (j) {
-        if (!j || !j.ok) { ls('gifts-k', ''); return locked('That password did not work. Type the family password again.'); }
+        if (!j || !j.ok) { ls('gifts-k', ''); return locked('That password did not work. Type it again.'); }
         picker(j.people);
       }).catch(function () { screen('Who are you?').msg.textContent = 'Could not reach the gift store. Check the connection and try again.'; });
     }
+    // two made-up people left from a test on 7 Dec (they have no password); kept off the buttons until they are removed
+    people = people.filter(function (p) { return !/^Zz(owner|giver)$/.test(p.name); });
     var s = screen('Who are you?');
     s.msg.textContent = 'Tap your name. Everything you pick is saved under it, so the family can see who chose what.';
     var g = grid(s.box);
@@ -110,7 +124,7 @@ window.GC = (function () {
   }
   function kidPicker(people) {
     var s = screen('Kid mode');
-    s.msg.textContent = 'Kid mode hides every price and everything anyone has picked, and lets a kid heart what they would love. It stays on until a grown-up types the family password.';
+    s.msg.textContent = 'Kid mode hides every price and everything anyone has picked, and lets a kid heart what they would love. It stays on until a grown-up types their password.';
     var kids = people.filter(function (p) { return p.kind === 'kid'; });
     if (kids.length) {
       var g = grid(s.box);
@@ -168,5 +182,5 @@ window.GC = (function () {
       img.src = u;
     });
   }
-  return { rpc: rpc, key: key, who: who, signedIn: signedIn, gate: gate, switchPerson: switchPerson, locked: locked, install: install, shrink: shrink, kid: kid, setKid: setKid };
+  return { rpc: rpc, key: key, who: who, info: info, remember: remember, signedIn: signedIn, gate: gate, switchPerson: switchPerson, locked: locked, install: install, shrink: shrink, kid: kid, setKid: setKid };
 })();

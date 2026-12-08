@@ -43,6 +43,11 @@
     <p><b>For someone new.</b> To add more to a list that is already here, open that list and use “Add more to this list” at the bottom. Send a photo of a wish list, or paste links. Each thing on it gets looked up: the real item and price, what reviewers say, and better or similar ideas. The finished list shows up here, usually within half an hour while the home computer is on.</p>
     <label for="fw">Whose list is it?</label>
     <input type="text" id="fw" maxlength="60" placeholder="Their first name" autocomplete="off">
+    <div id="newp" hidden>
+    <label for="pwn">A password for them (leave blank and a Christmas one is made up)</label>
+    <input type="text" id="pwn" maxlength="40" autocomplete="off" autocapitalize="none" placeholder="Only needed if they are new here">
+    <label style="font-weight:400"><input type="checkbox" id="isk"> They are a kid (kids never see prices or picks)</label>
+    </div>
     <label for="ph">Photos of the list (up to 4)</label>
     <input type="file" id="ph" accept="image/*" multiple>
     <label for="lk">Links, or the list typed out</label>
@@ -59,14 +64,15 @@
   'use strict';
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
   if (!GC.signedIn()) return GC.gate();
-  var timer = null, KID = GC.kid();
+  var timer = null, KID = GC.kid(), W0 = GC.who();
   function draw(j) {
     var box = document.getElementById('lists'); box.textContent = '';
     j.lists.forEach(function (l) {
       var a = el('a', 'kid'); a.href = 'list.html?l=' + encodeURIComponent(l.slug);
       a.appendChild(el('b', '', l.title));
       if (l.about && !KID) a.appendChild(el('span', '', l.about));
-      if (!KID) {
+      if (l.mine && !KID) a.appendChild(el('em', '', 'Your own list · ' + l.count + (l.count === 1 ? ' idea' : ' ideas') + ' · what anyone has picked stays a surprise'));
+      else if (!KID) {
         a.appendChild(el('em', '', l.count + (l.count === 1 ? ' idea · ' : ' ideas · ') + (l.picked ? l.picked + ' picked, about $' + Math.round(l.total).toLocaleString('en-US') : 'no bulbs lit yet')));
         var m = el('div', 'mini');
         for (var i = 0; i < 14; i++) m.appendChild(el('i', i < l.picked ? 'on' : ''));
@@ -89,9 +95,11 @@
   }
   function load() {
     return GC.rpc('gifts_front').then(function (j) {
-      if (!j || !j.ok) return GC.locked('That password did not work. Type the family password again.');
+      if (!j || !j.ok) return GC.locked(j && j.why === 'wait' ? 'Too many wrong tries from here. Wait ten minutes, then try again.' : 'That password did not work. Type it again.');
+      if (j.me && j.me.name) { var was = JSON.stringify(GC.info()); GC.remember(Object.assign({}, GC.info() || {}, j.me)); if (GC.who() !== W0 || (!!GC.kid()) !== (!!KID)) return location.reload(); if (was !== JSON.stringify(GC.info())) nameLine(); }
       document.getElementById('wait').hidden = true;
       document.getElementById('add').hidden = !!KID;
+      document.getElementById('newp').hidden = !GC.info();
       draw(j);
       if (!window.__lit) { window.__lit = 1; var s = document.createElement('script'); s.src = 'xmas.js'; document.body.appendChild(s); }
       else document.querySelectorAll('a.kid').forEach(function (k, i) { k.style.setProperty('--c', ['#d92b2b', '#1f9a4c', '#2463d6', '#f0861a', '#f2c318'][i % 5]); });
@@ -107,7 +115,8 @@
       p.appendChild(out); return;
     }
     p.textContent = 'Pick a list. Every gift you pick lights a bulb, and it is saved the moment you tap. ';
-    p.appendChild(el('b', '', 'Picking as ' + w));
+    var inf = GC.info();
+    p.appendChild(el('b', '', (inf ? 'Signed in as ' : 'Picking as ') + w));
     p.appendChild(document.createTextNode(' · '));
     var a = el('a', '', 'Switch person'); a.href = '#';
     a.addEventListener('click', function (e) { e.preventDefault(); GC.switchPerson(); });
@@ -116,7 +125,8 @@
     var r = el('a', '', '↻ Refresh'); r.href = '#';
     r.addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
     p.appendChild(r);
-    modeLink(p, 'Bagman mode', function () { location.href = 'bagman.html'; });
+    if (!inf || inf.bagman) modeLink(p, 'Bagman mode', function () { location.href = 'bagman.html'; });
+    if (inf && inf.master) modeLink(p, 'Settings and passwords', function () { location.href = 'settings.html'; });
   }
   nameLine(); load();
   // coming back to the page (from another app, or reopening it from the Home Screen) brings in the latest
@@ -147,14 +157,16 @@
     var w = GC.who();
     btn.disabled = true; msg.textContent = 'Sending…';
     Promise.all(files.map(shrink)).then(function (photos) {
+      if (GC.info()) return GC.rpc('gifts_upload2', { for_whom: fw, links: lk, note: nt, photos: photos, pass: document.getElementById('pwn').value.trim(), kind: document.getElementById('isk').checked ? 'kid' : 'grownup' });
       return GC.rpc('gifts_upload', { for_whom: fw, who: w, links: lk, note: nt, photos: photos });
     }).then(function (j) {
       btn.disabled = false;
       if (j && j.ok) {
-        msg.textContent = 'Got it. It will show up above when it is ready.';
+        msg.textContent = 'Got it. It will show up above when it is ready.' + (j.pass ? ' ' + j.name + ' is new here. Their Christmas password is: ' + j.pass + '. Write it down and give it to them.' : '');
+        document.getElementById('pwn').value = ''; document.getElementById('isk').checked = false;
         document.getElementById('fw').value = ''; document.getElementById('ph').value = ''; document.getElementById('lk').value = ''; document.getElementById('nt').value = '';
         load();
-      } else msg.textContent = j && j.why === 'busy' ? 'Too many lists sent today. Try again tomorrow.' : 'That did not send. Try again.';
+      } else msg.textContent = j && j.why === 'busy' ? 'Too many lists sent today. Try again tomorrow.' : j && j.why === 'shortpass' ? 'That password is too short. Use at least four letters.' : j && j.why === 'passtaken' ? 'Someone already has that password. Pick another.' : 'That did not send. Try again.';
     }).catch(function (e) { btn.disabled = false; msg.textContent = e && e.message === 'photo' ? 'One of those photos could not be read. Try a screenshot instead.' : 'That did not send. Try again.'; });
   });
 })();

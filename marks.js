@@ -19,6 +19,7 @@
     '.markline { font-size: 14.5px; font-weight: 700; padding: 8px 11px; border-radius: 6px; background: #efe3c6; color: #2b1d14; }',
     '.markline.ordered { background: #d9efdf; color: #14532b; }',
     '.markline.owned { background: #dbe6fb; color: #173a80; }',
+    '.noteline { font-size: 14.5px; padding: 8px 11px; border-radius: 6px; background: #fff7d1; color: #2b1d14; border-left: 4px solid #f2c318; }',
     '.likeline { font-size: 14.5px; font-weight: 700; padding: 8px 11px; border-radius: 6px; background: #fbdcdc; color: #8f1818; }',
     // a gift that is owned or not liked folds down to its name, so the list gets shorter
     '.card.folded .pic, .card.folded .blurb, .card.folded .note, .card.folded .why, .card.folded .links, .card.folded .askbtn, .card.folded .askform, .card.folded .qa, .card.folded .pickbtn, .card.folded .origin, .card.folded .price { display: none; }',
@@ -71,6 +72,16 @@
     });
     body.appendChild(row);
   });
+
+  // notes the person left on their own list ("size 10", "the green one")
+  GC.rpc('gifts_qa', { l: slug }).then(function (j) {
+    ((j && j.comments) || []).forEach(function (c) {
+      var card = main.querySelector('.card[data-id="' + String(c.id).replace(/[^a-z0-9-]/g, '') + '"]'), body = card && card.querySelector('.body');
+      if (!body) return;
+      var d = document.createElement('div'); d.className = 'noteline'; d.textContent = (c.who || 'Note') + ' says: ' + c.body;
+      body.insertBefore(d, body.children[1] || null);
+    });
+  }).catch(function () {});
 
   GC.rpc('gifts_marks', { l: slug }).then(function (j) { if (j && j.ok) { state = j.marks || {}; likes = j.likes || {}; drawAll(); } }).catch(function () {});
 })();
