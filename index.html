@@ -35,6 +35,7 @@
 <main>
   <h1>Christmas 2026</h1>
   <p class="sub" id="sub">Pick a list. Every gift you pick lights a bulb, and it is saved the moment you tap.</p>
+  <div id="tools"></div>
   <div id="wait">Untangling the lights…</div>
   <div id="lists"></div>
   <div id="ups"></div>
@@ -126,7 +127,9 @@
     r.addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
     p.appendChild(r);
     if (!inf || inf.bagman) modeLink(p, 'Bagman mode', function () { location.href = 'bagman.html'; });
-    if (inf && inf.master) modeLink(p, 'Settings and passwords', function () { location.href = 'settings.html'; });
+    var tools = document.getElementById('tools'); tools.textContent = '';
+    if (inf && inf.master) { var sb = el('a', '', '⚙ Settings, passwords and invites'); sb.href = 'settings.html'; sb.style.cssText = 'display:block;text-align:center;text-decoration:none;font-weight:700;padding:14px;margin:0 0 16px;border-radius:8px;background:#f2c318;color:#2b1d14'; tools.appendChild(sb); }
+    else if (!inf) { var hint = el('p', 'sub', 'Signed in with the old family password. To use your own, tap Switch person and type your Christmas password.'); tools.appendChild(hint); }
   }
   nameLine(); load();
   // coming back to the page (from another app, or reopening it from the Home Screen) brings in the latest
