@@ -3,8 +3,10 @@
 window.GC = (function () {
   'use strict';
   var BASE = 'https://hldskzgysovkdkayyvlj.supabase.co', PUB = 'sb_publishable_5HwI6oMgpNoYmnP1G55eqQ_KtWkAiCx';
+  // which wish book this is: the build changes these two for the second, separate one
+  var PRE = 'gifts_', LSP = '';
   var realFetch = window.fetch.bind(window);
-  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(LSP + k); localStorage.setItem(LSP + k, v); } catch (e) {} return null; }
   var qs = new URLSearchParams(location.search);
   if (qs.get('k')) {
     ls('gifts-k', qs.get('k').trim().toLowerCase()); ls('gifts-me', ''); ls('gifts-kid', ''); ls('gifts-info', ''); ls('gifts-switch', ''); qs.delete('k');
@@ -19,7 +21,7 @@ window.GC = (function () {
   }
   function key() { return ls('gifts-k') || ''; }
   function rpc(name, args) {
-    return realFetch(BASE + '/rest/v1/rpc/' + name, {
+    return realFetch(BASE + '/rest/v1/rpc/' + name.replace(/^gifts_/, PRE), {
       method: 'POST', headers: { apikey: PUB, Authorization: 'Bearer ' + PUB, 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign({ k: key() }, args || {})),
     }).then(function (r) { if (!r.ok) throw new Error('store ' + r.status); return r.json(); });
@@ -190,5 +192,5 @@ window.GC = (function () {
       img.src = u;
     });
   }
-  return { rpc: rpc, key: key, who: who, info: info, remember: remember, signedIn: signedIn, gate: gate, switchPerson: switchPerson, locked: locked, install: install, shrink: shrink, kid: kid, setKid: setKid };
+  return { site: LSP, rpc: rpc, key: key, who: who, info: info, remember: remember, signedIn: signedIn, gate: gate, switchPerson: switchPerson, locked: locked, install: install, shrink: shrink, kid: kid, setKid: setKid };
 })();

@@ -96,7 +96,7 @@
   function load() {
     GC.rpc('gifts_ledger').then(function (j) {
       if (!j || !j.ok) return GC.locked('That password did not work. Type it again.');
-      if (j.denied) { out.textContent = ''; out.appendChild(el('p', 'none', 'Bagman mode is not switched on for you. Jake can turn it on.')); return; }
+      if (j.denied) { out.textContent = ''; out.appendChild(el('p', 'none', 'Bagman mode is not switched on for you. Whoever runs this wish book can turn it on.')); return; }
       data = j; draw();
       if (!window.__lit) { window.__lit = 1; var s = document.createElement('script'); s.src = 'xmas.js'; document.body.appendChild(s); }
     }).catch(function () { out.textContent = 'Could not reach the gift store. Check the connection and try again.'; });

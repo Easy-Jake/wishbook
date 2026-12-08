@@ -114,7 +114,7 @@
   function load(quiet) {
     GC.rpc('gifts_admin').then(function (j) {
       if (!j || !j.ok) return GC.locked('That password did not work. Type it again.');
-      if (j.denied) { out.textContent = ''; out.appendChild(el('p', 'sub', 'This page is only for Jake.')); return; }
+      if (j.denied) { out.textContent = ''; out.appendChild(el('p', 'sub', 'This page is only for the person who runs this wish book.')); return; }
       var y = window.scrollY; draw(j); if (quiet) window.scrollTo(0, y);
     }).catch(function () { say('Could not reach the gift store. Check the connection and try again.'); });
   }

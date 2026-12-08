@@ -81,6 +81,7 @@
       } else a.appendChild(el('em', '', l.count + (l.count === 1 ? ' idea' : ' ideas') + ' to look through'));
       box.appendChild(a);
     });
+    if (!j.lists.length && !KID) box.appendChild(el('p', 'sub', 'No lists yet. Add the first one below: type whose list it is, then paste links, type things out or add a photo.'));
     var ups = document.getElementById('ups'); ups.textContent = ''; var busy = false;
     if (KID) return;
     j.uploads.forEach(function (u) {

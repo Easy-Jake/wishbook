@@ -222,7 +222,7 @@ window.__giftsMain = (function () {
   'use strict';
   var DATA = window.GIFTS || { items: [], sections: [], checked: '' };
   var ITEMS = DATA.items;
-  var KEY = 'gifts-picks-' + window.GIFT_SLUG;
+  var KEY = (window.GC ? GC.site : '') + 'gifts-picks-' + window.GIFT_SLUG;
   var picks = {};
   try { picks = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { picks = {}; }
   var onlyPicked = false;
@@ -548,7 +548,7 @@ window.__giftsMain = (function () {
     var kid = GC.kid();
     if (kid) {
       // kid mode: nothing about prices, stores or what has been picked ever reaches the page
-      try { localStorage.removeItem('gifts-picks-' + j.slug); } catch (e) {}
+      try { localStorage.removeItem(GC.site + 'gifts-picks-' + j.slug); } catch (e) {}
       j.data.items.forEach(function (it) {
         it.price_text = ' '; it.price_num = null; it.links = []; it.note = ''; it.why = ''; it.verdict = ''; it.origin = ''; it.instead_of = '';
         it.recommended = false; it.top = false; it.choice_group = '';
@@ -557,7 +557,7 @@ window.__giftsMain = (function () {
     }
     // your own list: nothing about what has been picked ever reaches the page
     var mine = !kid && !!j.mine;
-    if (mine) { try { localStorage.removeItem('gifts-picks-' + j.slug); } catch (e) {} }
+    if (mine) { try { localStorage.removeItem(GC.site + 'gifts-picks-' + j.slug); } catch (e) {} }
     GC.install(j.slug, !!kid || mine);
     window.__giftsMain();
     (function () {
