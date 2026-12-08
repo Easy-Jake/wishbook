@@ -92,6 +92,57 @@
     new MutationObserver(sync).observe(card, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
   });
 
+  // ---- best price seen: looked up by the home computer for picked gifts each night, or when "Check price" is tapped
+  if (!mine && slug && window.GC) {
+    var ps = document.createElement('style');
+    ps.textContent = [
+      '.bestprice { font-size: 14.5px; line-height: 1.35; padding: 7px 10px; border-radius: 6px; background: #e4f3e8; color: #14532b; }',
+      '.bestprice a { color: inherit; font-weight: 800; }',
+      '.bestprice.wait { background: #efe3c6; color: #5b4a37; }',
+      '.pricebtn { align-self: flex-start; font: inherit; font-size: 15px; font-weight: 600; padding: 4px 0; border: 0; background: transparent; color: #6d5c49; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }',
+      shut + '.pricebtn { display: none; }',
+    ].join('\n');
+    document.head.appendChild(ps);
+    var money = function (n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+    var day = function (s) { return new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+    var drawPrice = function (card, p) {
+      var body = card.querySelector('.body'), line = body.querySelector('.bestprice');
+      if (!p) { if (line) line.remove(); return; }
+      if (!line) { line = document.createElement('div'); var pr = body.querySelector('.price'); body.insertBefore(line, pr ? pr.nextSibling : body.firstChild); }
+      line.className = 'bestprice' + (p.status === 'done' ? '' : ' wait'); line.textContent = '';
+      if (p.status === 'new') { line.textContent = 'Checking the price… a minute or two, while the home computer is on.'; return; }
+      if (p.status === 'none' || p.price == null) { line.textContent = 'Looked on ' + day(p.checked) + ': no clear match for this exact thing.'; return; }
+      line.appendChild(document.createTextNode('Best price seen: '));
+      var a = document.createElement('a'); a.textContent = money(p.price) + ' at ' + p.shop; a.target = '_blank'; a.rel = 'noopener';
+      if (/^https:\/\//.test(p.url || '')) a.href = p.url; line.appendChild(a);
+      line.appendChild(document.createTextNode(' · checked ' + day(p.checked) + (p.prev != null && Number(p.prev) > Number(p.price) ? ' · down from ' + money(p.prev) : '')));
+    };
+    var poll = null, tries = 0;
+    var loadPrices = function () {
+      return GC.rpc('gifts_prices', { l: slug }).then(function (j) {
+        if (!j || !j.ok) return;
+        var waiting = false;
+        main.querySelectorAll('.card').forEach(function (c) { var p = j.prices[c.dataset.id]; drawPrice(c, p); if (p && p.status === 'new') waiting = true; });
+        clearTimeout(poll);
+        if (waiting && tries++ < 30) poll = setTimeout(loadPrices, 20000);
+      }).catch(function () {});
+    };
+    main.querySelectorAll('.card').forEach(function (card) {
+      var body = card.querySelector('.body'), links = body && body.querySelector('.links'); if (!body) return;
+      var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'pricebtn'; cb.textContent = 'Check for a better price';
+      cb.addEventListener('click', function () {
+        cb.disabled = true;
+        GC.rpc('gifts_price_ask', { l: slug, item: card.dataset.id }).then(function (j) {
+          cb.disabled = false;
+          if (!j || !j.ok) { window.alert(j && j.why === 'busy' ? 'Too many price checks today. Try again tomorrow.' : 'That did not go through. Try again.'); return; }
+          tries = 0; drawPrice(card, { status: 'new' }); clearTimeout(poll); poll = setTimeout(loadPrices, 20000);
+        }).catch(function () { cb.disabled = false; window.alert('That did not go through. Check the connection and try again.'); });
+      });
+      if (links && links.nextSibling) body.insertBefore(cb, links.nextSibling); else body.appendChild(cb);
+    });
+    loadPrices();
+  }
+
   // who picked each thing, shown on the wide button
   if (!mine && slug && window.GC) GC.rpc('gifts_picks', { l: slug }).then(function (j) {
     if (!j || !j.ok) return;
