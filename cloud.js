@@ -7,7 +7,7 @@ window.GC = (function () {
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var qs = new URLSearchParams(location.search);
   if (qs.get('k')) {
-    ls('gifts-k', qs.get('k')); qs.delete('k');
+    ls('gifts-k', qs.get('k').trim().toLowerCase()); ls('gifts-me', ''); ls('gifts-kid', ''); ls('gifts-info', ''); ls('gifts-switch', ''); qs.delete('k');
     var rest = qs.toString();
     history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
   }
@@ -137,7 +137,15 @@ window.GC = (function () {
     plainBtn(s.box, '‹ Back to the names').addEventListener('click', function () { picker(people); });
   }
   // every page calls this when nobody is signed in on this phone
-  function gate(msg) { if (!key() || switching()) return locked(msg); return picker(); }
+  function gate(msg) {
+    if (!key() || switching()) return locked(msg);
+    // a password is on this phone but nobody is named yet (an invite link was just opened): ask the store who it belongs to
+    return rpc('gifts_signin').then(function (j) {
+      if (!j || !j.ok) { ls('gifts-k', ''); return locked(j && j.why === 'wait' ? 'Too many wrong tries from here. Wait ten minutes, then try again.' : 'That link or password did not work. Type your Christmas password.'); }
+      if (j.name) { remember(j); return location.reload(); }
+      picker();
+    }).catch(function () { screen('The lights are off').msg.textContent = 'Could not reach the gift store. Check the connection and try again.'; });
+  }
   function fake(obj) { return Promise.resolve({ ok: true, json: function () { return Promise.resolve(obj); } }); }
 
   // The list page was written to talk to a small server at api/picks and api/ask. Answer those here.

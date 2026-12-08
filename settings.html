@@ -29,7 +29,7 @@
 <body>
 <main>
   <h1>Settings</h1>
-  <p class="sub"><a href="./">‹ All lists</a> · Only you can open this page. Everyone's password is here, so you can always look one up or change it.</p>
+  <p class="sub"><a href="./">‹ All lists</a> · Only you can open this page. Everyone's password is here, so you can always look one up or change it. “Text invite” opens your own Messages with the link and password written; you choose who it goes to and tap Send.</p>
   <div id="out"><p class="sub">Checking the list twice…</p></div>
   <div id="msg"></div>
 </main>
@@ -71,6 +71,16 @@
       var own = el('button', '', 'Type one'); own.type = 'button';
       own.addEventListener('click', function () { var t = (window.prompt('A password for ' + p.name + ' (at least four letters):') || '').trim(); if (t) set('newpass', p.name, t, function (x) { return p.name + '’s new password: ' + x.pass; }); });
       r.appendChild(own);
+      if (p.pass) {
+        var site = location.href.replace(/settings\.html.*$/, '');
+        var words = 'Hi ' + p.name + '! Here is our family Christmas wish book: ' + site + '?k=' + encodeURIComponent(p.pass) + '  Tapping the link signs you in as ' + p.name + '. If it ever asks, your Christmas password is: ' + p.pass;
+        var inv = el('a', '', 'Text invite'); inv.href = 'sms:?&body=' + encodeURIComponent(words);
+        inv.style.cssText = 'font-size:14.5px;font-weight:700;padding:9px 11px;border-radius:6px;background:#f2c318;color:#2b1d14;text-decoration:none';
+        r.appendChild(inv);
+        var cp = el('button', '', 'Copy invite'); cp.type = 'button';
+        cp.addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(words) : Promise.reject()).then(function () { say('Copied the invite for ' + p.name + '. Paste it into a text or an email.'); }, function () { window.prompt('Copy this invite:', words); }); });
+        r.appendChild(cp);
+      }
       if (p.kind !== 'kid') {
         toggle(r, 'Sees prices on own list', p.prices, function (v) { set('prices', p.name, v ? 'true' : 'false'); });
         if (!p.master) toggle(r, 'Bagman', p.bagman, function (v) { set('bagman', p.name, v ? 'true' : 'false'); });
