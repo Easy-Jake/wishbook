@@ -34,6 +34,7 @@
     var m = state[card.dataset.id] || {};
     card.classList.toggle('loved', !!m.like);
     card.classList.toggle('folded', !!(m.owned || m.dislike));
+    card.classList.toggle('nope', !!m.dislike);
     card.querySelectorAll('.marks button[data-k]').forEach(function (b) {
       var x = KINDS.filter(function (q) { return q.k === b.dataset.k; })[0], isOn = !!m[x.k];
       b.classList.toggle('on', isOn); b.textContent = isOn ? x.on : x.off;

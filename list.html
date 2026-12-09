@@ -590,6 +590,7 @@ window.__giftsMain = (function () {
     var pg = document.createElement('script'); pg.src = 'paging.js'; document.body.appendChild(pg);
     var cp = document.createElement('script'); cp.src = 'compact.js'; document.body.appendChild(cp);
     var mk = document.createElement('script'); mk.src = kid ? 'kid.js' : mine ? 'mine.js' : 'marks.js'; document.body.appendChild(mk);
+    var ar = document.createElement('script'); ar.src = 'archive.js'; document.body.appendChild(ar);
     if (kid) { var am = document.getElementById('addmore'); if (am) am.remove(); }
   }).catch(function () { GC.locked('Could not reach the gift store. Check the connection and try again.'); });
 })();

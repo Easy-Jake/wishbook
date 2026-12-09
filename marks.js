@@ -45,6 +45,7 @@
       lv.textContent = '♥ ' + fans.join(' and ') + (fans.length === 1 ? ' would love this' : ' would both love this');
     } else if (lv) lv.remove();
     card.classList.toggle('folded', !!(m.owned || m.dislike));
+    card.classList.toggle('nope', !!m.dislike);
     card.querySelectorAll('.marks button').forEach(function (b) {
       var x = KINDS.filter(function (q) { return q.k === b.dataset.k; })[0], isOn = !!m[x.k];
       b.classList.toggle('on', isOn); b.textContent = isOn ? x.on : x.off;
